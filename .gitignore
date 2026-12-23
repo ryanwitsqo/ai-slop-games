@@ -1,0 +1,10 @@
+# Tiap game punya folder sendiri. Tambahkan satu baris !/nama-game/ untuk game baru.
+# Selain itu (cadangan, bahan mentah, folder deploy yang ada tokennya) tetap di laptop.
+/*
+!/.gitignore
+!/README.md
+!/resto-rumble/
+.DS_Store
+.env*
+.vercel/
+node_modules/
