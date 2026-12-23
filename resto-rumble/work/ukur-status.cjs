@@ -4,9 +4,10 @@ const vm=require('vm'),fs=require('fs'),cp=require('child_process'),MARK=/^\/\/ 
 const sidik=s=>require('crypto').createHash('md5').update(s.replace(MARK,'')).digest('hex').slice(0,10)
 if(process.argv[2]===undefined){let g=fs.readFileSync('arena/game.js','utf8'),N=(g.match(/^ \['[^']+','[^']+','#/gm)||[]).length,ids=[...Array(N).keys()],res=[],go=()=>{let i=ids.shift();if(i===undefined){if(res.filter(Boolean).length===N&&!go.done){go.done=1;console.table(res.map(({demo,...r})=>r));let row=res.map(r=>[r.damage,r.area,r.mudah,Math.max(0,Math.round(100-r.geser/2.5)),r.push]);if(!MARK.test(g))throw Error('blok STATUS tidak ada');fs.writeFileSync('arena/game.js',g.replace(MARK,()=>'// STATUS diukur oleh work/ukur-status.cjs, jangan diubah tangan. Sidik: '+sidik(g)+'\nconst STATS='+JSON.stringify(row)+'\nconst DEMO='+JSON.stringify(res.map(r=>r.demo))+'\n'))}return}
  cp.execFile(process.execPath,[__filename,i],(e,o)=>{if(e)throw e;res[i]=JSON.parse(o);go()})};for(let k=0;k<3;k++)go();return}
-let src=fs.readFileSync('arena/game.js','utf8'),old='wind=()=>round(rand(G.seed+G.n)*10)-5';if(src.split(old).length!==2)throw Error('fungsi angin berubah')
+let src=fs.readFileSync('arena/game.js','utf8')
 const out={},x=vm.createContext({console,out})
-vm.runInContext('let WIND=0;\n'+fs.readFileSync('arena/maps.js','utf8')+'\n'+src.replace(old,'wind=()=>WIND')+`
+vm.runInContext('let WIND=0;\n'+fs.readFileSync('arena/maps.js','utf8')+'\n'+src+`
+wind=()=>WIND;weather=()=>({})
 make([0,1],1,{map:0,big:0});map.fill(0);map.fill(1,600*W);const id=${+process.argv[2]}
 let U=G.units[0],E=G.units[1];Object.assign(U,{x:300,y:600,d:1});Object.assign(E,{x:1000,y:600,d:-1})
 const part=(b,at)=>reach({x:at,y:E.y},b)

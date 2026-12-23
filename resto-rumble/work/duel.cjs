@@ -1,6 +1,9 @@
 // Turnamen bot: node duel.cjs <berkas game> <pembagi> <sisa> <ronde> . Bot mencari tembakan bagus, lalu tangannya meleset sedikit dan salah menaksir angin.
 const vm=require('vm'),fs=require('fs'),[,,file,mod,rest,rounds]=process.argv,x=vm.createContext({console})
-vm.runInContext('let WK=1;'+fs.readFileSync('arena/maps.js','utf8')+'\n'+fs.readFileSync(file,'utf8').replace('wind=()=>round(rand(G.seed+G.n)*10)-5','wind=()=>(round(rand(G.seed+G.n)*10)-5)*WK').replace('let steps=Math.ceil(Math.max(Math.abs(vx),Math.abs(vy),1))','let steps=Math.ceil(Math.max(Math.abs(vx),Math.abs(vy),1)/3)')+`
+vm.runInContext('let WK=1;'+fs.readFileSync('arena/maps.js','utf8')+'\n'+fs.readFileSync(file,'utf8').replace('let steps=Math.ceil(Math.max(Math.abs(vx),Math.abs(vy),1))','let steps=Math.ceil(Math.max(Math.abs(vx),Math.abs(vy),1)/3)')+`
+{let w=wind;wind=()=>w()*WK}
+if('${process.env.CERAH??''}')weather=()=>({})
+if('${process.env.CUACA??''}'!==''){let w=weather;weather=()=>({...w(),k:+'${process.env.CUACA??''}'})}
 let sd=${+rest}*7919+13;const R=()=>{sd=(sd*1103515245+12345)%2147483648;return sd/2147483648},gauss=()=>Math.sqrt(-2*Math.log(R()+1e-9))*Math.cos(6.283*R())
 const N=heroes.length,win=Array(N).fill(0),play=Array(N).fill(0),turns=[],pit=Array(N).fill(0),vs={},dmg=Array(N).fill(0),shots=Array(N).fill(0),self=Array(N).fill(0),hits=Array(N).fill(0)
 function val(u,a,p,arm){Object.assign(u,{a,p,arm});let f=simulate(u),s=0;u.arm=0

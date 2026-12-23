@@ -54,3 +54,14 @@ Reconnect: kursi dicatat di localStorage. Yang menutup tab lalu membuka link lag
 
 ## Karakter berikutnya
 Mekanik nomor 10 (donat gelinding, Momo) dan 11 (sumpit silang, Udon) sudah ada di simulate() di game.js dan diuji, tapi belum bisa dipilih karena gambarnya belum ada. Untuk menyalakan: taruh gambar di art/ (heroes/27-35, pilot, hurt, flight, efek, ss), tambah baris di heroes dan SS, lengkapi HIGH, GUN, sfx, dan skala peluru di view.js, lalu ukur PX/PY dari gambarnya. Permintaan gambarnya di PROMPT-CHATGPT-KARAKTER-BARU.md.
+
+## Angin dan cuaca
+
+Angin dan cuaca bertahan satu babak (`lap` di game.js): dua giliran per pemain untuk 2-3 pemain, satu giliran per pemain untuk 4-6. Tiap babak angin bergeser 1 sampai 3. Babak cerah dan babak cuaca bergantian, dan cuaca berikutnya sudah diramalkan selama babak cerah.
+
+- Tornado: peluru yang masuk dari luar pilar memantul dua kali di dalamnya, lalu keluar dengan arah semula. Kalau sedang naik jatuhnya lebih jauh, kalau sedang turun lebih dekat.
+- Force: peluru yang masuk dari luar pilar damage-nya naik 30%.
+- Thor: satu laser (60 damage) menyusul di ledakan pertama tiap tembakan.
+- Moon: HP pulih 40 tiap mulai giliran. Tidak muncul saat sudden death.
+
+Semua dihitung dari seed dan nomor giliran (`wind`, `weather`), jadi tidak ada data tambahan yang dikirim. Cek per cuaca dengan bot: `CUACA=0..3` atau `CERAH=1` di depan `sh work/duel.sh`.

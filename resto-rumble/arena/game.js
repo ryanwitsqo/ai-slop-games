@@ -24,7 +24,7 @@ const heroes=[
 ]
 // Kesulitan 1-3 bintang: seberapa susah dapat PERFECT, bukan seberapa kuat. Makin susah, PERFECT-nya makin sakit. PERFECT = syaratnya.
 const STAR=[1,2,2,2,1,3,3,3,2,3],PERFECT=['Terkam dari jauh. Makin panjang terkamannya, makin sakit.','Tiga cabai kena semua. Tembak tinggi biar sempat rapat.','Jatuh tegak lurus, pas di badan lawan.','Dorong lawan sampai nabrak peti, batu, atau mobil lain.','Tembak datar, kena setelah lompatan ketiga.','Tembak datar, petirnya pas di atas kepala lawan.','Masuk tanah agak jauh, muncul pas di bawah lawan.','Tembak tinggi. Makin lama melayang, makin sakit.','Lewat tinggi di atas lawan biar banyak bon yang kena.','Kena pas nampannya baru berbalik, tiga-tiganya beruntun.']
-// STATUS diukur oleh work/ukur-status.cjs, jangan diubah tangan. Sidik: f98a00d80b
+// STATUS diukur oleh work/ukur-status.cjs, jangan diubah tangan. Sidik: 25693c1d17
 const STATS=[[304,137,93,99,16],[407,114,58,92,30],[320,109,55,98,-60],[222,147,93,97,78],[329,137,100,67,16],[445,103,48,100,14],[342,135,77,96,22],[407,193,79,17,24],[264,528,77,84,19],[441,161,68,73,20]]
 const DEMO=[{"e":1015,"f":[[40,53],[57,72],[74,91],[90,109],[107,126],[123,142],[140,158],[156,174],[173,188],[190,202],[206,216],[223,228],[239,240],[256,252],[272,262],[289,272],[305,282],[322,290],[339,298],[355,305],[372,312],[388,318],[405,323],[421,328],[438,332],[455,335],[471,338],[488,340],[504,341],[521,342],[551,325],[589,298],[626,272],[663,246],[701,220],[738,194],[776,167],[813,141],[850,115],[888,89],[925,63],[962,37],[]],"b":[[125,982,23,42]],"m":16},{"e":763,"f":[[33,55],[46,79],[59,101],[72,123],[84,144],[97,164],[110,183],[123,202],[136,219],[149,236],[161,252],[174,267],[187,281],[200,294],[213,307],[225,318],[238,329],[251,339],[264,348],[277,356],[290,363],[302,370],[315,375],[328,380],[341,384],[354,387],[366,389],[379,390],[392,391],[402,395,405,390,407,386],[413,398,418,389,423,380],[423,401,430,387,438,373],[433,402,443,384,454,365],[443,403,456,380,469,357],[454,403,469,375,484,347],[464,402,482,370,500,337],[474,401,495,363,515,326],[484,398,507,356,530,314],[495,395,520,348,546,302],[505,390,533,339,561,288],[515,385,546,329,577,274],[525,379,559,319,592,258],[536,372,571,307,607,242],[546,364,584,295,623,225],[556,356,597,281,638,207],[566,346,610,267,653,188],[577,336,623,252,669,169],[587,325,635,237,684,148],[597,313,648,220,700,127],[607,300,661,202,715,105],[618,286,674,184,730,82],[628,272,687,165,746,58],[638,256,700,145],[648,240,712,124],[659,223,725,102],[669,205,738,79],[679,186,751,56],[689,166],[700,146],[710,125],[720,102],[730,79],[741,55],[]],"b":[[155,754,44,20],[170,756,45,20],[188,747,41,20]],"m":30},{"e":876,"f":[[41,55],[60,77],[79,97],[98,117],[117,136],[136,153],[155,170],[174,185],[193,200],[212,213],[231,225],[250,236],[269,246],[288,255],[307,263],[326,270],[345,276],[364,281],[383,284],[402,287],[421,288],[440,288],[459,288],[478,286],[497,283],[516,279],[535,274],[554,268],[573,260],[592,252],[611,243],[630,232],[649,221],[668,208],[687,194],[706,180],[725,164],[744,147],[763,129],[782,110],[801,89],[820,68],[839,46],[853,29],[],[],[],[],[],[],[],[]],"b":[[129,853,29,44],[153,853,29,16]],"m":-23},{"e":621,"f":[[43,40],[56,42],[69,46],[82,52],[95,62],[107,75],[120,89],[133,105],[146,120],[159,132],[171,141],[184,146],[197,147],[210,144],[222,140],[235,136],[248,133],[261,132],[274,135],[286,141],[299,149],[312,158],[325,165],[338,171],[350,173],[363,170],[376,164],[389,155],[402,143],[414,132],[427,122],[440,115],[453,111],[466,110],[478,111],[491,113],[504,114],[517,112],[530,107],[542,98],[555,84],[568,68],[581,50],[594,31],[]],"b":[[130,598,26,50]],"m":78},{"e":1079,"f":[[51,47],[63,59],[76,70],[88,80],[100,89],[113,98],[125,105],[137,112],[149,118],[162,124],[174,128],[186,132],[199,135],[211,137],[223,138],[235,138],[248,138],[260,137],[272,135],[285,132],[297,128],[309,124],[321,118],[334,112],[346,105],[358,98],[371,89],[383,80],[395,70],[407,59],[420,47],[432,35],[444,21],[457,7],[464,6],[474,18],[484,28],[493,38],[503,47],[513,55],[523,63],[533,69],[543,75],[552,80],[562,84],[572,88],[582,90],[592,92],[602,93],[611,93],[621,92],[631,91],[641,88],[651,85],[661,81],[670,76],[680,71],[690,65],[700,57],[710,49],[719,41],[729,31],[739,21],[749,9],[756,1],[763,11],[771,20],[779,28],[787,35],[795,41],[803,47],[811,51],[818,55],[826,58],[834,61],[842,62],[850,63],[858,63],[866,62],[873,60],[881,57],[889,54],[897,50],[905,45],[913,39],[921,32],[928,25],[936,17],[944,8],[949,1],[956,9],[962,16],[968,22],[975,28],[981,32],[987,36],[993,39],[1000,41],[1006,43],[1012,43],[1019,43],[1025,42],[1031,40],[1038,37],[1044,34],[1050,29],[1056,25]],"b":[[318,1056,25,36]],"m":16},{"e":717,"f":[[60,40],[80,50],[100,59],[120,68],[140,76],[160,85],[180,93],[200,102],[219,110],[239,118],[259,126],[279,133],[299,141],[319,149],[339,156],[359,163],[379,170],[398,177],[418,184],[438,190],[458,197],[478,203],[498,209],[518,215],[538,221],[557,227],[577,232],[597,238],[617,243],[637,248],[657,253],[677,258],[697,263],[717,267],[717,240],[717,213],[717,186],[717,158],[717,131],[717,103],[717,75],[717,47],[],[],[],[],[]],"b":[[123,717,47,28],[130,717,47,10],[137,717,47,10]],"m":14},{"e":953,"f":[[44,57],[62,82],[80,106],[99,129],[117,150],[135,170],[154,189],[172,207],[191,223],[209,238],[227,251],[246,263],[264,274],[282,284],[301,292],[319,299],[338,305],[356,309],[374,312],[393,314],[411,314],[429,313],[448,311],[466,308],[485,303],[503,296],[521,289],[540,280],[558,270],[576,259],[595,246],[613,232],[632,216],[650,200],[668,182],[687,162],[705,142],[723,120],[742,97],[760,72],[779,46],[797,19],[815,-9],[833,-36],[850,-57],[866,-71],[881,-79],[895,-81],[909,-76],[921,-65],[933,-48],[944,-24],[]],"b":[[155,949,-10,36]],"m":22},{"e":643,"f":[[47,65],[61,94],[75,120],[88,144],[102,167],[115,188],[128,207],[141,225],[153,241],[166,256],[178,270],[190,283],[202,295],[213,306],[225,317],[236,326],[247,335],[258,343],[269,351],[280,358],[290,365],[301,371],[311,377],[321,383],[331,388],[341,393],[350,397],[360,402],[369,406],[378,409],[387,413],[396,416],[405,420],[414,423],[422,426],[430,428],[439,431],[447,432],[455,432],[463,431],[471,429],[478,426],[486,422],[493,418],[500,412],[508,405],[515,397],[522,388],[529,378],[535,368],[542,356],[549,343],[555,329],[562,315],[568,299],[574,282],[580,265],[586,246],[592,226],[598,206],[604,184],[610,161],[615,138],[621,113],[626,87],[631,61],[]],"b":[[197,634,45,65]],"m":24},{"e":977,"f":[[53,49],[72,68],[91,85],[110,102],[129,118],[148,133],[167,147],[186,161],[205,174],[223,185],[242,197],[261,207,241,193],[280,216,246,192],[299,225,250,190],[318,233,255,187],[337,240,260,183],[356,246,264,179],[375,251,269,174,364,248],[394,256,274,168,368,247],[412,260,279,161,373,246],[431,263,283,154,378,244],[450,265,288,145,383,241],[469,266,293,136,387,237],[488,267,297,126,392,232],[507,266,302,115,397,227,491,267],[526,265,307,104,401,221,496,266],[545,264,312,91,406,214,501,264],[564,261,316,78,411,206,505,262],[583,257,321,64,416,197,510,259],[602,253,326,49,420,188,515,255],[620,248,331,34,425,178,520,250],[639,242,335,17,430,167,524,244,619,249],[658,235,340,0,435,155,529,237,624,248],[677,228,439,142,534,230,628,246],[696,219,444,128,539,222,633,244],[715,210,449,114,543,213,638,240],[734,200,453,99,548,203,642,236],[753,189,458,83,553,193,647,231,742,197],[772,178,463,66,557,182,652,225,746,196],[791,165,468,49,562,169,657,218,751,195],[809,152,472,30,567,156,661,211,756,193],[828,138,477,11,572,143,666,202,761,190],[847,123,576,128,671,193,765,186],[866,107,581,113,676,183,770,181],[885,91,586,97,680,172,775,176],[904,74,590,80,685,161,780,170],[923,56,595,62,690,148,784,163],[942,37,600,43,694,135,789,155],[605,24,699,121,794,146],[609,3,704,106,798,137],[709,90,803,126],[713,74,808,115],[718,57,813,103],[723,39,817,91],[728,20,822,77],[732,0,827,63],[831,48],[836,32],[841,15],[845,0]],"b":[[96,340,0,27],[125,480,0,27],[143,953,25,29],[148,610,-1,27],[165,732,0,27],[177,845,0,27]],"m":14},{"e":603,"f":[[74,41],[102,56],[131,71],[159,86],[188,100],[217,115],[245,129],[274,143],[303,157],[331,171],[360,184],[389,197],[417,210],[446,223],[474,236],[503,249],[532,261],[560,273],[589,285],[618,297],[646,309],[675,320],[704,332],[732,343],[761,354],[787,363],[811,371],[831,377],[849,380],[863,382],[875,382],[883,379],[888,375],[890,369],[889,361],[885,350],[878,338,889,364],[868,324,885,355],[855,308,878,345,889,363],[838,290,868,332,885,351],[819,270,855,317,878,338],[797,248,839,301,868,322],[772,224,819,282,855,304],[746,197,797,262,839,285],[720,169,772,239,819,263],[694,139,746,215,797,240],[668,107,720,188,772,214],[642,73,694,160,746,187],[668,129,720,157],[642,97,694,126],[618,66,668,92],[642,57],[]],"b":[[143,631,59,44],[150,618,66,44],[154,638,51,44]],"m":-15}]
 // Damage, area, gampang kena, tahan angin, dorongan: [nama, panjang bar penuh, satuan, penjelasan].
@@ -137,7 +137,21 @@ function make(ids,seed=1,{map=0,big=0,mode='ffa',teams,items}={}){
  film=null;built='';terrain()
  for(let u of G.units){u.y=floorAt(u.x,u.y<0?0:u.y);if(at[G.units.indexOf(u)][1]<0){let {list}=plan(G),top=list[0].y-lift(G,list[0],u.x);u.y=floorAt(u.x,top-12)}}
 }
-const active=()=>G.units[G.turn],alive=()=>G.units.filter(u=>u.hp>0),over=()=>new Set(alive().map(u=>u.tm)).size<2,wind=()=>round(rand(G.seed+G.n)*10)-5
+const active=()=>G.units[G.turn],alive=()=>G.units.filter(u=>u.hp>0),over=()=>new Set(alive().map(u=>u.tm)).size<2
+// LANGIT: angin dan cuaca bertahan satu babak, jadi tembakan meleset bisa dikoreksi. Satu babak = dua giliran per pemain (2-3 pemain) atau satu giliran per pemain (4+).
+// Semua dihitung dari seed dan nomor giliran, jadi tidak perlu dikirim ke pemain lain. let: tes dan alat ukur boleh menggantinya.
+const lap=g=>g.units.length*(g.units.length<4?2:1)
+let breezeOf=[]
+let wind=()=>{let e=Math.floor(G.n/lap(G));if(breezeOf[0]===G.seed&&breezeOf[1]===e)return breezeOf[2]
+ // Tiap babak bergeser 1 sampai 3, dan berbalik kalau mentok di 5.
+ let w=round(rand(G.seed)*10)-5;for(let i=1;i<=e;i++){let s=(1+Math.floor(rand(G.seed+i*31)*3))*(rand(G.seed+i*57)<.5?-1:1);w+=Math.abs(w+s)>5?-s:s}
+ breezeOf=[G.seed,e,w];return w}
+// Cuaca datang di babak genap: satu babak cerah (sudah diramalkan), satu babak cuaca. Keempatnya keluar dulu sebelum ada yang berulang.
+const TORNADO=0,FORCE=1,THOR=2,MOON=3,COL=30,POW=1.3,GLOW=40
+const SKY=[['🌪️','Tornado','Peluru yang lewat berputar dulu di dalamnya','#8fd8ff'],['🔆','Force','Peluru yang lewat damage-nya naik 30%','#ffd54e'],['🛰️','Thor','Tiap tembakan disusul laser dari langit','#7fa8ff'],['🌙','Moon','Tiap mulai giliran, HP pulih '+GLOW,'#d9d3ff']]
+let weather=()=>{let L=lap(G),e=Math.floor(G.n/L),j=e>>1,left=L-G.n%L,key=v=>rand(G.seed+(j>>2)*97+v*13+5)
+ let k=[0,1,2,3].sort((a,b)=>key(a)-key(b))[j&3];if(k===MOON&&(2*j+1)*L>=sdAt(G))k=THOR // Moon melawan api sudden death
+ return {k,on:e%2===1,left,x:round(W*(.3+.4*rand(G.seed+j*41+7)))}}
 // Undakan sampai STEP piksel bisa dinaiki, jadi bibir kawah tidak bikin nyangkut. Tanjakan makan bensin setengah dari tingginya.
 const STEP=14
 function walk(u,dir,steps){
@@ -160,7 +174,7 @@ function next(){G.n++;G.q=0;if(over())return
  do G.turn=(G.turn+1)%G.units.length;while(!active().hp||tm>=0&&active().tm!==tm)
  // arm: 1 SS, 2 dobel, 3 teleport. Perisai habis saat giliran pemiliknya datang lagi.
  for(let o of G.units)o.arm=0
- u=active();u.move=FUEL;u.sh=u.used=0;u.ss=Math.min(100,u.ss+8);u.hp=Math.max(1,u.hp-burnNow())}
+ u=active();u.move=FUEL;u.sh=u.used=0;u.ss=Math.min(100,u.ss+8);u.hp=Math.max(1,u.hp-burnNow());let s=weather();if(s.on&&s.k===MOON)u.hp=Math.min(HPMAX,u.hp+GLOW)}
 // Kemiringan tanah di bawah mobil, derajat. Positif = moncong naik. Permukaan ditelusuri sepiksel demi sepiksel, jadi kawah curam ikut terbaca. Tepi jurang dan rintangan dianggap datar.
 const TILT=40
 function slope(u){let at=dir=>{let y=u.y;for(let i=1;i<=15;i++){let x=u.x+dir*i;if(crate(x,y-6))break;let to=floorAt(x,y-9);if(to-y>12)break;y=to}return clamp(y,u.y-30,u.y+30)}
@@ -238,13 +252,13 @@ function simulate(u){
  let {id,d,p}=u,a=aim(u),ss=u.arm===1,tele=u.arm===3,spot=null,ang=a*Math.PI/180,[x,y]=pivot(u),[sp,grav,drift]=tele?[.11,.09,.001]:SHOT[id]
  if(tele)id=-1
  // tail: angin searah tembakan positif, angin lawan negatif (-5..5).
- let tail=wind()*d,gust=wind()*drift*(ss&&id===7?.3:1),v=p*sp*SIZES[G.big].v,blasts=[],frames=[]
+ let sky=weather(),beam=sky.on&&sky.k<THOR,inBeam=x=>Math.abs(x-sky.x)<COL,tail=wind()*d,gust=wind()*drift*(ss&&id===7?.3:1),v=p*sp*SIZES[G.big].v,blasts=[],frames=[]
  let shell=(off=0,wait=0)=>{let k=ang+off,dx=Math.cos(k)*d,dy=-Math.sin(k);return {x:x+dx*34,y:y+dy*34,vx:v*dx,vy:v*dy,wait,ux:dx,uy:dy}}
  let fx=[],later=[],balls=u.arm===2?[shell(),shell(0,24)]:[shell()]
  // Sumpit (11): dua batang berseberangan, SS tiga pasang.
  if(id===11)balls=(ss?[0,10,20]:u.arm===2?[0,24]:[0]).flatMap(w=>[1,-1].map(s=>({...shell(0,w),s})))
  for(let t=0;t<680&&balls.length;t++){
- let boom=(b,x,y,[radius,dmg,push],more)=>{x=round(x);let mul=power(Math.abs(x-u.x));blasts.push({t,x,y:round(y),radius,dmg:round(dmg*SKALA*mul*(u.arm===2?.65:1)),push,mul,...more})}
+ let boom=(b,x,y,[radius,dmg,push],more)=>{x=round(x);let mul=power(Math.abs(x-u.x));blasts.push({t,x,y:round(y),radius,dmg:round(dmg*SKALA*mul*(u.arm===2?.65:1)*(b.pow?POW:1)),push,mul,...more})}
  let S={t,boom,fx,later}
  // Power menentukan naiknya, angin menentukan jatuhnya: makin kencang jatuhnya, makin kuat angin. Tembakan datar jatuhnya pelan, jadi hampir bebas angin.
  // Kang Uru: angin nol sampai nampannya mulai belok.
@@ -258,12 +272,14 @@ function simulate(u){
  let vx=b.vx,vy=b.vy,age=t-b.wait
  if(age<0)return true
  if(b.hold>0){b.hold--;return true}
- if(id===3)vy+=2.8*Math.cos(age*.15)
+ // Di dalam tornado: lurus tanpa gravitasi dan angin, memantul dua kali di tepinya, lalu keluar dengan arah semula. Umur peluru berhenti.
+ let spin=b.tw>0;if(spin){b.wait++;b.tw--}
+ if(id===3&&!spin)vy+=2.8*Math.cos(age*.15)
  // Oyen: begitu sampai puncak, menerkam lurus 35 derajat ke bawah, tanpa gravitasi dan angin.
- if(id===0&&!b.dash&&age>8&&vy>=0){let s=13*SIZES[G.big].v;b.dash=true;b.run=0;vx=b.vx=d*s*.819;vy=b.vy=s*.574}
+ if(id===0&&!spin&&!b.dash&&age>8&&vy>=0){let s=13*SIZES[G.big].v;b.dash=true;b.run=0;vx=b.vx=d*s*.819;vy=b.vy=s*.574}
  // Bumerang: terbang hampir lurus, lalu menikung tajam ke arah penembak sambil turun. Kalau meleset, ditangkap lagi tanpa damage.
  // Angin lawan (e positif) bikin beloknya cepat dan tajam, angin searah bikin dia terbawa dan hampir tidak balik. Sudut tinggi memperkuat pengaruhnya.
- if(id===9){let e=-wind()*d*(.35+.65*Math.sin(ang));if(age>=72-Math.max(0,e)*5){b.turn=1;b.vx=d*Math.max(b.vx*d-Math.max(.03,.34+.055*e),-v*.8);b.vy+=.2}b.back=vx*d<0;if(b.back&&Math.hypot(b.x-u.x,b.y-u.y+23)<34)return false}
+ if(id===9&&!spin){let e=-wind()*d*(.35+.65*Math.sin(ang));if(age>=72-Math.max(0,e)*5){b.turn=1;b.vx=d*Math.max(b.vx*d-Math.max(.03,.34+.055*e),-v*.8);b.vy+=.2}b.back=vx*d<0;if(b.back&&Math.hypot(b.x-u.x,b.y-u.y+23)<34)return false}
  // Dua sumpit saling silang, tegak lurus arah tembak awal.
  if(id===11){let w=b.s*3.4*Math.cos(age*.1);vx-=b.uy*w;vy+=b.ux*w}
  // Donat menggelinding mengikuti tanah, jatuh kalau tanahnya habis, meledak di tembok.
@@ -272,15 +288,16 @@ function simulate(u){
  if(foe||end){boom(b,px,b.y,hitOf(id,b,ss));frame.push([px,b.y,0]);if(!ss||end)return false;(b.hit??=[]).push(foe);b.x=px;return true}
  if(fy<=b.y+16){b.x=px;b.y=fy-1;frame.push([b.x,b.y-10,age*.25*dir]);return true}
  b.vx=dir*4;b.vy=1;b.left=b.roll;b.roll=0;b.x=px;frame.push([b.x,b.y-10,0]);return true}
- if(b.dash)b.run+=Math.hypot(vx,vy)
+ if(b.dash&&!spin)b.run+=Math.hypot(vx,vy)
  // Kang Uru: begitu berbalik, nampannya jadi tiga dan meluncur beruntun. Dekat titik belok masih rapat, makin jauh makin menyebar.
  if(id===9&&!ss&&b.back&&!b.tri){b.tri=1;for(let k of [-1,1])extra.push({...b,hold:k<0?6:12,wait:b.wait+(k<0?6:12),vy:b.vy+k*.5})}
  let nx=b.x+vx,ny=b.y+vy
- if(id===7){b.vx*=.995;b.vy=age<FALL?b.vy*.972+grav:b.vy+.11;b.vx+=gust*clamp(.3+(u.y-b.y)/300,.3,1.8)} // Lulu: makin tinggi, makin terbawa angin
+ if(spin){let q=nx-sky.x;if(Math.abs(q)>=COL&&q*vx>0){if(b.turns-->0){b.vx=-vx;nx=sky.x+Math.sign(q)*COL}else b.tw=0}if(!b.tw)[b.vx,b.vy]=b.keep}
+ else if(id===7){b.vx*=.995;b.vy=age<FALL?b.vy*.972+grav:b.vy+.11;b.vx+=gust*clamp(.3+(u.y-b.y)/300,.3,1.8)} // Lulu: makin tinggi, makin terbawa angin
  else if(b.sub){b.vy-=.7;b.vx*=.98;b.sub++}
  else if(!b.dash){b.vy+=grav+(b.up?.2:0);if(!b.down)b.vx+=gust*blow(b)*(b.note?3:1)} // Olin: bon ringan, jatuhnya miring
  if(id===8&&ss&&!b.open&&vy>=0&&age>10){b.open=1;bills(S,u,b)}
- if(id===8&&!ss&&!b.note){let n=(age-30)/20;if(Number.isInteger(n)&&n>=0&&n<5)extra.push({x:b.x,y:b.y,vx:vx*.25,vy:0,wait:b.wait,note:true,top:b.y,split:true})}
+ if(id===8&&!ss&&!b.note&&!spin){let n=(age-30)/20;if(Number.isInteger(n)&&n>=0&&n<5)extra.push({x:b.x,y:b.y,vx:vx*.25,vy:0,wait:b.wait,note:true,top:b.y,split:true,pow:b.pow})}
  let steps=Math.ceil(Math.max(Math.abs(vx),Math.abs(vy),1)),bounce=false
  for(let j=1;j<=steps;j++){
  let px=b.x+vx*j/steps,py=b.y+vy*j/steps
@@ -289,7 +306,7 @@ function simulate(u){
  if(tele){if(!wall&&!target)continue;spot=[round(px),round(py)];frame.push([px,py,0]);return false}
  if(wall&&!target&&id===4&&!ss&&(b.hops||0)<3){
  let side=solid(px,b.y)&&!solid(b.x,py)
- b.hops=(b.hops||0)+1
+ b.hops=(b.hops||0)+1;b.tw=0
  {if(side)b.vx*=-.8;else{b.vy=-Math.sign(vy||1)*Math.max(2.4,Math.abs(vy)*(.8-.02*tail));b.vx*=.8+.025*wind()*Math.sign(b.vx)} // Mochi: angin searah = lompatan panjang rendah, angin lawan = pendek tinggi
  }
  nx=b.x;ny=b.y;bounce=true;break
@@ -308,9 +325,13 @@ function simulate(u){
  frame.push([px,py,Math.atan2(vy,vx),b.split,false,false,b.sub>0])
  return false
  }}
- b.x=nx;b.y=ny;frame.push([nx,ny,Math.atan2(vy,vx),b.split,bounce,b.dash,b.sub>0]);return true
+ // Pilar cuaca hanya bekerja untuk peluru yang masuk dari luar, jadi berdiri di dalamnya bukan jalan pintas.
+ if(beam&&!b.met&&!b.sub&&!inBeam(b.x)&&inBeam(nx)){b.met=1;if(sky.k===FORCE)b.pow=1;else if(Math.abs(b.vx)>.4){b.tw=50;b.turns=2;b.keep=[b.vx,b.vy]}}
+ b.x=nx;b.y=ny;frame.push([nx,ny,Math.atan2(vy,vx),b.split,bounce,b.dash,b.sub>0,b.pow]);return true
  }).concat(extra)
  }
+ // Thor: satu laser per tembakan, di ledakan pertama. Jadi senjata yang ledakannya banyak tidak dapat untung lebih.
+ if(sky.on&&sky.k===THOR&&!tele){let b=blasts.filter(b=>!b.move).sort((a,b)=>a.t-b.t)[0];if(b){let {x,y}=b,t=b.t+26;blasts.push({t,x,y,radius:26,dmg:12*SKALA,push:0,mul:1,hole:[x,y,18],thor:1});fx.push({k:'thor',t:t-14,end:t+16,x,y})}}
  blasts.sort((a,b)=>a.t-b.t)
  for(let [at,z] of later){at=round(at);while(frames.length<=at)frames.push([]);frames[at].push(z)}
  if(blasts.length)while(frames.length<=blasts.at(-1).t+2)frames.push([])

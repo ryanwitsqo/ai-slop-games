@@ -126,6 +126,18 @@ assert(r('room.code==="TEST22"&&room.g===3&&seat()===1&&G.n===1&&playing'))}
 {a('due=0;omen=0;make([0,1],5,{map:0});G.units[0].x=300;G.units[0].y=floorAt(300,0);G.units[1].hp=100;G.units[1].x=G.units[0].x+300;G.units[1].y=floorAt(G.units[1].x,0);var o=G.units[1],F;resolve(F={frames:[],id:0,d:1,fx:[],blasts:[{t:0,x:o.x,y:o.y-23,radius:40,dmg:300,push:0}]})');assert.equal(a('F.over.join()'),'0,200')
 assert.equal(a('G.st[0].slice(0,7).join()'),'100,1,1,1,1,300,0');assert(a('G.st[0][DIRT]>0&&G.st[1][TAKEN]===100&&okState(G,["a","b"])'))
 a('var bad=copy(G);bad.st[0][0]=-1');assert(a('!okState(bad,["a","b"])'));a('delete bad.st');assert(a('!okState(bad,["a","b"])'))
+// Angin dan cuaca: bertahan satu babak, geser paling banyak 3, dan keempat cuaca muncul sebelum berulang.
+{for(let n of [2,3,4,6]){a(`make(Array.from({length:${n}},(_,i)=>i),9,{map:0,big:${n>4?1:0}})`)
+ assert(a(`(()=>{let L=lap(G),p=null,ks=[];for(let s=1;s<60;s++){G.seed=s;p=null;ks=[];for(G.n=0;G.n<L*16;G.n++){let w=wind(),q=weather();if(!int(w,-5,5)||q.x<W*.29||q.x>W*.71)return false;if(G.n%L){if(w!==p)return false}else if(p!==null&&(Math.abs(w-p)>3||w===p))return false;p=w;if(q.on!==(Math.floor(G.n/L)%2===1)||q.left!==L-G.n%L)return false;if(q.on&&G.n%L===0){if(q.k===MOON&&G.n>=sdAt(G))return false;ks.push(q.k)}}
+ if(G.units.length===2&&new Set(ks.slice(0,2)).size!==2)return false}return true})()`),'langit '+n)}
+ // Tiap senjata, tiap cuaca: tanah datar, pilar di antara penembak dan lawan.
+ a('var W0=weather,A0=wind;wind=()=>0;var lab=(id,k,x=700,ss=0)=>{make([id,0],1,{map:0});map.fill(0);map.fill(1,600*W);let [u,e]=G.units;Object.assign(u,{x:300,y:600,d:1,a:Math.min(45,ANG[id][1]),p:80,arm:ss});Object.assign(e,{x:1500,y:600});weather=()=>({k,on:k>=0,left:1,x});return simulate(u)}')
+ for(let id=0;id<10;id++)for(let ss of [0,1]){assert(a(`(()=>{for(let k=-1;k<4;k++){let f=lab(${id},k,700,${ss});if(f.frames.length>900||f.blasts.some(b=>![b.t,b.x,b.y,b.dmg].every(Number.isFinite)))return false;let h=f.blasts.filter(b=>b.thor).length;if(h!==(k===THOR&&f.blasts.length?1:0))return false}return true})()`),'cuaca '+id+ss)}
+ assert(a('(()=>{let p=lab(1,-1).blasts,q=lab(1,FORCE).blasts;return p.length===q.length&&q.every((b,i)=>Math.abs(b.dmg-p[i].dmg*POW)<=1)})()'))
+ assert(a('(()=>{let p=lab(1,-1,320).blasts,q=lab(1,FORCE,320).blasts;return q.every((b,i)=>b.dmg===p[i].dmg)})()'),'berdiri di dalam Force')
+ assert(a('(()=>{let far=f=>f.blasts[0].x,p=lab(2,-1),up=lab(2,TORNADO,480),down=lab(2,TORNADO,far(p)-90);return far(up)>far(p)&&far(down)<far(p)})()'),'tornado')
+ a('make([0,1],1,{map:0});G.units[1].hp=500;weather=()=>({k:MOON,on:true,left:1,x:700});next()');assert(a('G.units[1].hp===500+GLOW&&G.units[0].hp===HPMAX'))
+ a('weather=W0;wind=A0')}
 a('make([0,1],5,{map:0});G.n=sdAt(G)-1');assert(a('!sudden()&&burnNow()===0&&heat()===1&&sdAt(G)===16'))
 a('G.units[1].hp=500;next()');assert.equal(a('[sudden(),G.turn,G.units[1].hp,heat()].join()'),'true,1,450,1.5')
 a('G.units[0].hp=20;next()');assert.equal(a('G.units[0].hp'),1);assert(a('!over()'))

@@ -358,6 +358,7 @@ function hud(){
  // Nama jurus hilang begitu hasil muncul, supaya tidak menimpa HIT dan PERFECT.
  if(playing&&!over()&&!(film&&frameOf(performance.now())>=film.frames.length))label($('turn').textContent,x,y+s/2+17*k,film?heroes[active().id][2]:colorOf(active()),16*k)
  if(playing&&!over()&&!film){let n=sdAt(G)-G.n;if(n<=0)label('🔥 SUDDEN DEATH · DAMAGE 1,5x',x,y+s/2+36*k,'#ff8a4d',13*k);else if(n<=G.units.length)label('Sudden death '+n+' giliran lagi',x,y+s/2+36*k,'#ff8a4d',13*k)}
+ if(playing&&!over()){let s=weather(),[ic,name,,col]=SKY[s.k],low=!film&&sdAt(G)-G.n<=G.units.length;label(s.on?ic+' '+name+' · '+s.left+' giliran lagi':ic+' '+name+' datang '+s.left+' giliran lagi',x,y+40*k+(low?55:36)*k,s.on?col:'#cfc6e6',13*k)}
  if(!due||!playing||film||over()||now()<omen)return
  let since=performance.now()-turnAt;if(room&&mine()&&since<1500){c.globalAlpha=clamp((1500-since)/300,0,1);label('GILIRAN KAMU!',VW/2,VH*.36,'#ffe664',44*(k>1?1.4:1)*(1+Math.max(0,1-since/160)));c.globalAlpha=1}
  let n=Math.ceil(left()/1000),d=hudPic(n<=5?'digits-red':'digits'),pop=n<=5?1+.12*(left()%1000/1000):1
@@ -386,11 +387,31 @@ function doom(k,time){let a=clamp(k/.1,0,1)*clamp((1-k)/.1,0,1),z=clamp((k-.08)/
  if(k>.24){let p=(k-.24)/.76,big=1+.6*Math.max(0,1-p*9);if(!FINAL.includes('txt-sudden')||!words(['sudden:'+Math.min(5,Math.floor(p*12))],VW/2,VH*.83,88))label('SUDDEN DEATH!',VW/2,VH*.79,'#ff6a3d',58*big)
  if(k>.38){label('Damage 1,5x. Tiap mulai giliran, kamu kebakar.',VW/2,VH*.9,'#ffe07a',19)}}
  c.globalAlpha=1}
+// ---- CUACA. Pilar tornado dan force ikut dunia, satelit dan bulan menempel di langit layar. Yang baru diramalkan digambar tipis putus-putus.
+let skyKey='',skyAt=-1e9
+function pillarOf(time){let s=weather(),{x,k,on}=s;if(!playing||k>FORCE)return
+ let top=Math.min(0,cam.y)-20,h=H-top,col=SKY[k][3]
+ if(!on){c.globalAlpha=.4;for(let y=top-(time*.02%28);y<H;y+=28)for(let q of [-1,1])rect(x+q*COL-1,y,3,14,col);c.globalAlpha=1
+  let y=cam.y+178;label(SKY[k][0]+' '+s.left,x,y,col,18);return}
+ if(k===TORNADO){c.globalAlpha=.2;rect(x-COL,top,COL*2,h,col);for(let y=top,i=0;y<H;y+=15,i++){let a=time*.007+i*.55,w=COL*(.75+.25*Math.sin(i*.9+time*.002)),q=Math.sin(a)*w*.55;c.globalAlpha=.7;rect(x-w,y,w*2,3,'#4d93c4');c.globalAlpha=.95;rect(x+q-13,y-1,26,5,Math.cos(a)>0?'#fff':col)}}
+ else{let p=.5+.5*Math.sin(time*.006);c.globalAlpha=.22+.12*p;rect(x-COL,top,COL*2,h,col);c.globalAlpha=.4;rect(x-COL*.45,top,COL*.9,h,'#fff3b0');c.globalAlpha=.9;for(let i=0;i<34;i++){let y=H-((time*.12+i*97)%h);rect(x-COL+4+rand(i*3)*(COL*2-10),y,4,12,i%2?'#fff':col)}for(let q of [-1,1])rect(x+q*COL-1,top,3,h,col)}
+ c.globalAlpha=1}
+function heaven(time){let {k,on}=weather();if(!playing||!on||k<THOR)return
+ let x=VW*.29,y=66+Math.sin(time*.0012)*7
+ if(k===THOR){c.save();c.translate(x,y);c.rotate(-.12);for(let [z,s] of [[4,'#211938'],[0,'#7fa8ff']]){rect(-62-z,-13-z,36+2*z,26+2*z,s);rect(26-z,-13-z,36+2*z,26+2*z,s)}for(let q of [-50,-38,38,50])rect(q-1,-13,2,26,'#3b56a8');for(let [z,s] of [[4,'#211938'],[0,'#e8ecff']])rect(-22-z,-20-z,44+2*z,40+2*z,s);disc(0,22,13,'#211938');disc(0,22,9,Math.sin(time*.008)>0?'#ff6a5a':'#ffd0c8');c.restore()}
+ else{disc(x,y,46,'#d9d3ff30');disc(x,y,36,'#d9d3ff40');disc(x,y,28,'#fffbe8');disc(x-9,y-7,6,'#e2dcc4');disc(x+9,y+6,8,'#e2dcc4');disc(x+7,y-13,4,'#e2dcc4')}}
+// Tulisan besar begitu cuacanya datang.
+function herald(time){let s=weather(),key=G.seed+'.'+Math.floor(G.n/lap(G)),on=playing&&!film&&!over()
+ if(on&&key!==skyKey){skyKey=key;skyAt=s.on?time:-1e9;if(s.on)for(let j=0;j<4;j++)tone(320+j*150,380+j*150,.13,'triangle',j*.09,.09)}
+ if(film)skyAt=-1e9
+ let f=(time-skyAt)/2600;if(f<0||f>=1||now()<omen)return
+ let [ic,name,info,col]=SKY[s.k],k=$('field').clientWidth<600?1.4:1;c.globalAlpha=Math.min(1,f*10,(1-f)*5);rect(0,VH*.48,VW,86*k,'#17122bd0');label(ic+' '+name.toUpperCase()+'!',VW/2,VH*.48+42*k,col,(34+18*Math.max(0,1-f*12))*k);label(info,VW/2,VH*.48+70*k,'#fff',15*k);c.globalAlpha=1}
 let mini
 function minimap(){
  if(W<=VW)return;let k=(G.big?230:192)/W,x=VW-W*k-10,y=10
  c.globalAlpha=.82;mini={x,y,k};rect(x-2,y-2,W*k+4,H*k+4,'#17122b');c.drawImage(ground,x,y,W*k,H*k);c.globalAlpha=1
  c.strokeStyle='#fff';c.lineWidth=1;{let top=Math.max(0,cam.y),h=cam.y+VH-top;if(h>0)c.strokeRect(x+cam.x*k+.5,y+top*k+.5,VW*k,h*k)}
+ {let s=weather();if(playing&&s.k<THOR){c.globalAlpha=s.on?.85:.4;rect(x+(s.x-COL)*k,y,COL*2*k,H*k,SKY[s.k][3]);c.globalAlpha=1}}
  G.units.forEach((u,i)=>{if(u.hp){if(i===G.turn)disc(x+u.x*k,y+u.y*k-3,5,'#fff');disc(x+u.x*k,y+u.y*k-3,3,colorOf(u))}})}
 // Kartu map digambar dari susunan pijakan yang dipakai di permainan.
 const cards=MAPS.map((m,i)=>{let el=layer(240,125),sky=i?pic('maps/'+m.id+'-sky.jpg'):null,tex=i?[0,1].map(v=>pic('maps/'+m.id+'-'+v+'.png')):[]
@@ -435,7 +456,7 @@ function ultArt(k,f,x,y,w,h,loop){if(!ULTON.includes(k))return false;let im=pic(
 // Posisi mobil selama film: terseret atau terangkat, lalu diam di tempat barunya.
 function spotAt(o,i,t){let p=null;for(let m of film?.moves||[])if(m.i===i&&t>=m.t){let q=clamp((t-m.t)/(m.to-m.t),0,1),go=m.drop?clamp((q-.15)/.6,0,1):q*q*(3-2*q),up=m.drop?q<.78?Math.min(1,q/.2):0:Math.sin(q*Math.PI)
  let x=m.x0+(m.x1-m.x0)*go,y=m.drop?(q<.78?m.y0-m.lift*up:m.y0-m.lift+(m.y1-m.y0+m.lift)*((q-.78)/.22)**2):m.y0+(m.y1-m.y0)*q-m.lift*up;p={x,y}}return p}
-const FXSOUND={void:['void',.36],cage:['cage',.34],bolt:['laser',.3],coco:['fall',.34],claw:['fall',.24],bill:['click',.2]}
+const FXSOUND={void:['void',.36],cage:['cage',.34],thor:['laser',.34],bolt:['laser',.3],coco:['fall',.34],claw:['fall',.24],bill:['click',.2]}
 function ultfx(t,time){for(let e of film.fx||[]){if(t<e.t||t>e.end)continue
  if(!e.heard){e.heard=1;if(FXSOUND[e.k])play(...FXSOUND[e.k])}
  let {k,x,y}=e,f=(t-e.t)/(e.end-e.t),col=heroes[film.id][2]
@@ -448,6 +469,7 @@ function ultfx(t,time){for(let e of film.fx||[]){if(t<e.t||t>e.end)continue
  if(k==='wave'){let h=54*Math.sin(Math.min(1,f*1.3)*Math.PI);if(h>1&&!(ULTON.includes(k)&&round(x/12)%3||ultArt(k,f,x,y-38,58,78))){for(let j=0;j<4;j++)rect(x-7,y-h+j*h/4,13,h/4-3,['#fff','#d3a3ff','#a566ff','#6b3fa0'][j]);rect(x-9,y-3,17,6,CORE[G.map][1])}}
  if(k==='cloud'){let X=x+e.v*(t-e.t),a=Math.min(1,f*8,(1-f)*8);c.globalAlpha=a;if(!ultArt(k,0,X,y,196,98,1)){for(let [q,s] of [[5,'#211938'],[0,'#5b5680']])for(let [a,b,r] of [[-46,6,22],[-20,-8,30],[16,-10,32],[46,5,23],[0,10,28]])disc(X+a,y+b,r+q,s);for(let [a,b,r] of [[-22,-16,17],[12,-20,19]])disc(X+a,y+b,r,'#8d86b8');if(t%18<5)disc(X,y+8,18,'#ffe664')}c.globalAlpha=1}
  if(k==='bolt'){if(!ultArt(k,f,x,(y+e.to)/2,60,e.to-y)){let n=Math.max(3,round((e.to-y)/26));for(let [w,s] of [[14,'#ffd54e80'],[8,'#ffe664'],[3,'#fff']]){c.beginPath();c.moveTo(x,y);for(let j=1;j<n;j++)c.lineTo(x+(rand(j*7+e.t+(t>>1))-.5)*34,y+(e.to-y)*j/n);c.lineTo(x,e.to);c.lineWidth=w*(1-f*.6);c.strokeStyle=s;c.stroke()}}}
+ if(k==='thor'){let q=clamp((t-e.t)/14,0,1),a=t<e.t+14?.35*q:1-(t-e.t-14)/16,w=t<e.t+14?3:30*a,top=cam.y-40;c.globalAlpha=clamp(a,0,1);for(let [z,s] of [[w*1.8,'#4a6cff70'],[w,'#7fa8ff'],[w*.4,'#fff']])rect(x-z/2,top,z,y-top,s);if(t>=e.t+14)disc(x,y,26*(1.3-a*.3),'#cfe0ffb0');c.globalAlpha=1}
  if(k==='cage'){let o=G.units[e.i],p=spotAt(o,e.i,t)||o,r=50+2*Math.sin(t*.2);if(!ultArt(k,0,p.x,p.y-26,124,124,1)){disc(p.x,p.y-26,r,'#ff9fd038');c.lineWidth=5;c.strokeStyle='#ff9fd0';c.beginPath();c.arc(p.x,p.y-26,r,0,7);c.stroke();c.lineWidth=2;c.strokeStyle='#fff';c.beginPath();c.arc(p.x,p.y-26,r-6,3.5,4.6);c.stroke();disc(p.x-20,p.y-50,6,'#ffffffd0')}}
  if(k==='bill'){let q=clamp((t-e.t)/(e.hit-e.t),0,1),o=e.i>=0?G.units[e.i]:null,a=e.n*2.4,tx=o?o.x+Math.cos(a)*22:x+Math.cos(a)*90,ty=o?o.y-26+Math.sin(a)*18:y+130,X=x+(tx-x)*q+Math.sin(q*9+a)*26*(1-q),Y=y+(ty-y)*q-Math.sin(q*Math.PI)*40;if(q>=1&&o&&e.end-t<16&&t%6<3)disc(X,Y,16,'#ff5a3c');if(!ultArt(k,0,X,Y,34,34,1)){c.save();c.translate(X,Y);c.rotate(q<1?Math.sin(t*.3+a)*.6:a%1-.5);rect(-10,-14,20,28,'#211938');rect(-8,-12,16,24,'#fff7df');for(let j=0;j<4;j++)rect(-5,-8+j*5,j===3?6:10,2,j===3?'#ff5a3c':'#8f84ad');c.restore()}}
 }}
@@ -460,25 +482,26 @@ function draw(time){
  if(film&&t>=film.frames.length){if(!film.hitstop){film.hitstop=1;jolt(Math.max(0,...film.damage.filter((_,i)=>i!==G.turn)),time);if(film.big&&!calm&&t<film.frames.length+8){film.start+=130;film.freeze=time+130}}if(film.freeze>time)t=film.frames.length}
  barFx(time,t)
  if(dirty==='all'||dirty.length)paint()
- aimCam(t,key!==lastTurn);lastTurn=key;scenery()
+ aimCam(t,key!==lastTurn);lastTurn=key;scenery();heaven(time)
  let kick=shock?shock.amp*Math.max(0,1-(time-shock.at)/330)**2:0,zoom=film?.final&&!calm?1+.32*(q=>q*q*(3-2*q))(clamp((t-film.slow[0])/10,0,1)):1,quake=film?.ss&&film.blasts.some(b=>!b.quiet&&t>=b.t&&t<b.t+22)?5:0;c.save();if(zoom>1){let v=G.units[film.victim],p=spotAt(v,film.victim,t)||v,X=clamp(p.x-cam.x,0,VW),Y=clamp(p.y-cam.y-70,90,VH);c.translate(X,Y);c.scale(zoom,zoom);c.translate(-X,-Y)}c.translate(-round(cam.x)+Math.sin(t*2.1)*quake+Math.sin(time*.09)*kick,-round(cam.y)+Math.cos(t*2.7)*quake+Math.cos(time*.11)*kick);c.drawImage(ground,0,0)
  if(film&&t>=film.frames.length&&!film.kena){film.kena=1;film.damage.forEach((d,i)=>{if(d)kena[i]={id:film.id,at:time}})}
  // Galian Pandan: tanah di atas jangkar menggembung dan retak mengikuti jalurnya.
  if(film&&film.id===6)for(let j=Math.max(0,t-40);j<=t&&j<film.frames.length;j++)for(let z of film.frames[j])if(z[6]){let top=z[1];while(top>z[1]-160&&solid(z[0],top))top--;let q=1-(t-j)/40,h=5*q;for(let v=-1;v<2;v++)rect(z[0]+v*5-2,top-h+Math.abs(v)*2,5,h+3,v%2?CORE[G.map][1]:CORE[G.map][0]);if(j%4===0)rect(z[0],top+1,2,7,'#1d1430')}
- drawChunks(time)
+ drawChunks(time);pillarOf(time)
  G.units.forEach((o,i)=>unit(o,i,time,t));G.units.forEach((o,i)=>{if(!o.hp||film&&film.end.units[i].y>H)return;let p=film&&spotAt(o,i,t)||o,k=film&&t>=film.frames.length?clamp((t-film.frames.length)/32,0,1):0,z=film?film.end.units[i]:o;hpTag(i,p.x+(z.x-p.x)*k,p.y+(z.y-p.y)*k*k,time)})
  if(film){
  let {frames,blasts,id}=film
  for(let j=Math.max(0,t-13);j<t&&j<frames.length;j++)frames[j].forEach(([x,y],n)=>{let old=(t-j)/13,im=efek('bit',id);if(film.tele||!im.ok||j%3)disc(x,y,Math.max(1,3-old*2.5),heroes[id][2]+'90');else{let z=(film.ss?20:15)*(1-old*.55);c.globalAlpha=1-old*.8;sheet(im,4,(j/3+n)%4,32,32,x-z/2+Math.sin(j*5)*5*old,y-z/2+old*9,z,z);c.globalAlpha=1}})
- for(let [x,y,r,s,b,dash,sub] of intro()?[]:frames[t]||[]){
+ for(let [x,y,r,s,b,dash,sub,pow] of intro()?[]:frames[t]||[]){
  if(b&&t!==lastFrame&&!play('bounce',.3))tone(310,104,.09,'triangle')
  if(sub){if(t!==lastFrame&&t%5===0)tone(95,48,.12,'square',0,.07);for(let j=0;j<7;j++){let a=j*2.4+t*.7;disc(x+Math.cos(a)*(9+j%3*6),y+Math.sin(a)*(9+j%3*6),3+j%2*2,j%2?'#2b1f3d':'#8c5a3c')}let top=y;while(top>y-200&&solid(x,top))top--;for(let j=-2;j<3;j++)rect(x+j*7,top-6+Math.abs(j)*2+t%4,5,5,j%2?'#c98a55':'#8c5a3c')}
+ if(pow){disc(x,y,24+3*Math.sin(t*.5),'#ffd54e55');disc(x,y,16,'#fff3b080')}
  if(y<cam.y){label('▲ '+round(cam.y-y),clamp(x,cam.x+30,cam.x+VW-30),cam.y+22,'white');continue}
  if(film.ss&&id===9)r=0 // nampan emas sudah berputar di gambarnya
  c.save();c.translate(x,y);c.rotate(r);if(!film.tele&&Math.cos(r)<0)c.scale(1,-1);let k=(s?.6:1)*(film.ss?[1.6,1.8,2,1.9,1.6,1.5,2.2,2.2,1.5,1.7][id]:1);if(film.tele){c.rotate(-r);if(itemPic(1).ok)c.drawImage(itemPic(1),-20,-20,40,40)}else if(id===8&&s)sheet(efek('bit',8),4,0,32,32,-13,-13,26,26);else if(film.ss&&efek('ssflight',id).ok){k=(s?.75:1)*[.75,.8,.85,.85,.75,.72,1.1,.9,.85,.8][id];sheet(efek('ssflight',id),8,Math.floor(time*.014)%8,192,128,-96*k,-64*k,192*k,128*k)}else sheet(dash&&efek('flight2',0).ok?efek('flight2',0):flight[id],8,Math.floor(time*.014)%8,96,64,-36*k,-24*k,72*k,48*k);c.restore()}
  // Pandan: tanah terciprat di titik jangkar masuk.
  if(id===6)for(let [at,x,y] of film.dives??=frames.flatMap((q,j)=>q.flatMap((z,n)=>z[6]&&!frames[j-1]?.[n]?.[6]?[[j,z[0],z[1]]]:[]))){let f=(t-at)/26;if(f>=0&&f<1){let top=y;while(top>y-60&&solid(x,top))top--;sheet(efek('dive',6),6,Math.floor(f*6),128,128,x-45,top-79,90,90)}}
- for(let b of blasts){let f=(t-b.t)/26;if(f<0||f>=1||b.quiet)continue
+ for(let b of blasts){let f=(t-b.t)/26;if(f<0||f>=1||b.quiet||b.thor)continue
  let s=b.radius*3.1,big=film.ss&&ssArt('blast',id);if(big?.ok)sheet(big,6,beatAt([35,45,65,60,65,80],f),256,256,b.x-s/2,b.y-s/2,s,s);else if(efek('hit',id).ok)sheet(efek('hit',id),6,beatAt([35,45,65,60,65,80],f),128,128,b.x-s/2,b.y-s/2,s,s);else{if(f<.3)sheet(FX.impact,4,Math.floor(f/.3*4),128,128,b.x-s/2,b.y-s/2,s,s);sheet(FX.blast,4,Math.floor(f*4),128,128,b.x-s/2,b.y-s/2,s,s)}
  c.globalAlpha=1-f;for(let i=0,g=b.push<0?1-f:f,im=efek('bit',id);i<14;i++){let x=b.x+Math.cos(i*41)*g*b.radius*(1.5+i%3*.35),y=b.y+Math.sin(i*41)*g*b.radius*(1.5+i%3*.35)+(b.push<0?0:f*f*24),z=film.ss?18:13;if(im.ok&&i%2)sheet(im,4,(i>>1)%4,32,32,x-z/2,y-z/2,z,z);else rect(x,y,3,3,i%4?heroes[id][2]:'#fffbd7')};c.globalAlpha=1}
  if(t===frames.length&&lastFrame!==t&&film.damage.some(Boolean)){let foe=(d,i)=>i!==G.turn&&d>=BIG*heat()&&!film.ss,dead=film.end.units.some((u,i)=>!u.hp&&G.units[i].hp);if(!(dead?play('ko',.45,film.final?.72:1):film.damage.some(foe)?play('perfect',.38):true))tone(260,90,.2,'square',0,.07)}
@@ -490,7 +513,7 @@ function draw(time){
  for(let f of late.splice(0))f()
  c.restore();if(film?.freeze>time){c.globalAlpha=.4*clamp((film.freeze-time)/130,0,1);rect(0,0,VW,VH,'#fff');c.globalAlpha=1}
  if(film?.final){let q=round(38*clamp((t-film.slow?.[0]||0)/10,0,1));rect(0,0,VW,q,'#0b0612');rect(0,VH-q,VW,q,'#0b0612')}
- if(sudden()&&playing)hell(time);if(!film?.final||t<(film.slow?.[0]??film.frames.length)){minimap();hud()}if(now()<omen&&playing)doom(1-(omen-now())/OMEN,time)
+ if(sudden()&&playing)hell(time);if(!film?.final||t<(film.slow?.[0]??film.frames.length)){minimap();hud();herald(time)}if(now()<omen&&playing)doom(1-(omen-now())/OMEN,time)
  if(look&&!film&&W>VW)label('Klik dua kali buat balik ke pemain',VW/2,VH-14,'#fff',13)
  if(film?.ss&&intro())cutin(film.id,film.d,1-(film.start-now())/INTRO)
  if(film&&t>=film.frames.length+film.hold)settle()
