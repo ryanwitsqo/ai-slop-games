@@ -72,17 +72,18 @@ const stick=e=>e>=0?'<span class=st style="background-position:'+e*20+'% 0"></sp
 function pop(i,txt,e){pops[i]={txt,e,until:now()+2600};sync();setTimeout(sync,2650)}
 function sync(){
  let u=active(),h=heroes[u.id],ok=can(),R=room,me=seat()
- for(let o of G.units){ssArt('cutin',o.id);ssArt('blast',o.id);for(let k of ['muzzle','hit','ssflight','bit'])efek(k,o.id);pic('kena/'+o.id+'.webp');for(let k of ULTPICS[o.id]||[])pic('efek/ult-'+k+'.webp');if(o.id===0)efek('flight2',0);if(o.id===6)efek('dive',6)}
+ for(let o of G.units){ssArt('cutin',o.id);ssArt('blast',o.id);for(let k of ['flight3','trail','hit3'])peluru(k,o.id);for(let k of ['muzzle','hit','ssflight','bit'])efek(k,o.id);pic('kena/'+o.id+'.webp');for(let k of ULTPICS[o.id]||[])pic('efek/ult-'+k+'.webp');if(o.id===0)efek('flight2',0);if(o.id===6)efek('dive',6)}
  $('roster').innerHTML=G.units.map((o,i)=>{let away=R&&playing&&(R.host?!here(R,R.P[i]):R.off.includes(R.P[i])),hit=hurt[i]>now()
- return '<div class="unit '+(i===G.turn?'on':'')+'" style="color:'+colorOf(o)+';opacity:'+(o.hp?1:.5)+'">'+(hit?'<span class="face hurt hf'+o.id+'"></span>':face(o.id))+'<div><small>'+(pops[i]?.until>now()?'<em class=pop>'+stick(pops[i].e)+pops[i].txt+'</em>':nameOf(i)+(i===me?' (kamu)':'')+(o.sh?' 🛡️':''))+(away?' ⚠':'')+'<b>'+(o.hp||'KO')+'</b></small><strong>'+heroes[o.id][0]+'</strong><i class=hp><s style="width:'+(bars[i]?.ghost??o.hp)/HPMAX*100+'%"></s><u style="width:'+(bars[i]?.now??o.hp)/HPMAX*100+'%"></u></i><i class="ssbar'+(o.ss>=100?' full':'')+'"><u style="width:'+o.ss+'%"></u></i></div></div>'}).join('')
- $('turn').textContent=over()?'Game over':film?(film.ss?SS[film.id][0]:h[1])+'!':playing?(R&&G.turn===me?'Giliran kamu':'Giliran '+(R?nameOf(G.turn):'P'+(G.turn+1)+' · '+h[0])):'Menunggu pemain'
- $('wind').textContent='Wind '+(wind()<0?'← ':wind()>0?'→ ':'')+Math.abs(wind())
+ let seatName=R?nameOf(i):'P'+(i+1)
+ return '<div class="unit '+(i===G.turn?'on':'')+(o.hp?'':' ko')+'" style="color:'+colorOf(o)+'">'+(hit?'<span class="face hurt hf'+o.id+'"></span>':face(o.id))+'<div><p><strong>'+seatName+(i===me?' (you)':'')+'</strong><small>'+(pops[i]?.until>now()?'<em class=pop>'+stick(pops[i].e)+pops[i].txt+'</em>':heroes[o.id][0]+(o.sh?' 🛡️':'')+(away?' ⚠':''))+'</small><b>'+(o.hp||'KO')+'</b></p><i class=hp><s style="width:'+(bars[i]?.ghost??o.hp)/HPMAX*100+'%"></s><u style="width:'+(bars[i]?.now??o.hp)/HPMAX*100+'%"></u></i><i class="ssbar'+(o.ss>=100?' full':'')+'"><u style="width:'+o.ss+'%"></u></i></div></div>'}).join('')
+ $('turn').textContent=over()?'Game over':film?(film.ss?SS[film.id][0]:h[1])+'!':playing?(R&&G.turn===me?'Your turn':(R?nameOf(G.turn):'P'+(G.turn+1)+' '+h[0])+' to shoot'):'Waiting for players'
+ strip();$('main').style?.setProperty?.('--c',colorOf(u));$('main').dataset&&($('main').dataset.film=film?1:0)
  $('weapon').textContent=h[1];$('weapon').style.color=h[2];$('tip').textContent=h[3]
  $('av').textContent=aim(u)+'°';[$('angle').min,$('angle').max]=ANG[u.id];$('angle').value=u.a;gauge()
- $('steps').textContent='Fuel '+u.move+'/'+FUEL;$('place').textContent=MAPS[G.map].name+(G.big?' · Big':'')
+ $('steps').textContent='Fuel '+u.move;$('place').textContent=MAPS[G.map].name+(G.big?' · Big':'')
  put('tools',btn('ss-1',u.arm===1,!ok||!canUse(u,'ss'),'<span class=slot>★</span><span>'+(u.ss>=100?SS[u.id][0]:'SS '+u.ss+'%')+'</span>','ss'+(u.ss>=100?' full':''))+u.it.map(i=>btn('i-'+i,false,!ok||!canUse(u,'i'+i),'<span class=slot>'+itemTag(i)+'</span><span>'+ITEMS[i][1]+'</span>')).join('')+(u.arm>1?'<strong class=armed>'+itemTag(u.arm-2)+' '+ITEMS[u.arm-2][1]+' ON</strong>':''))
  for(let id of ['angle','fire','left','right','flip'])$(id).disabled=!ok||(!u.move&&['left','right'].includes(id))
- $('mode').textContent=R?'Room '+R.code+' · '+(!connected(R)?'Menyambung…':!playing?'Lobby':me<0?'Nonton dulu, main di ronde berikutnya':'Kamu P'+(me+1)):G.units.length+' pemain · '+(G.mode==='team'?'Team Battle':'Free for All')
+ $('mode').textContent=R?'Room '+R.code+' · '+(!connected(R)?'Connecting…':!playing?'Lobby':me<0?'Watching, you join next round':'You are P'+(me+1)):G.units.length+' players · '+(G.mode==='team'?'Team Battle':'Free for All')
  $('local').disabled=!!R;clock();save();chatPlace();if($('box').open)lobby()
  if(over()&&!film&&playing){
  award();let key=(R?R.g:'')+'.'+G.seed+'.'+G.n,open=$('result').open
@@ -91,26 +92,26 @@ function sync(){
  if($('result').open)ending()}
 // ---- Layar menang. Gelar: [nama, nilai dari catatan skor]. Urutan ikon sama dengan win-gelar.png.
 let fin=null
-const GELAR=[['Raja PERFECT','🎯',s=>s[PERF]],['Tukang Gali','⛏️',s=>s[DIRT]],['Samsak','🥊',s=>s[TAKEN]],['Algojo','💀',s=>s[KOS]],['Mata Elang','🔭',s=>s[SHOTN]>1&&s[HITN]/s[SHOTN]>=.6?s[HITN]/s[SHOTN]:0],['Paling Mulus','🛡️',s=>1e6-s[TAKEN]],['Boros Peluru','💨',s=>s[SHOTN]-s[HITN]],['Senjata Makan Tuan','💣',s=>s[SELF]]]
+const GELAR=[['PERFECT King','🎯',s=>s[PERF]],['Excavator','⛏️',s=>s[DIRT]],['Punching Bag','🥊',s=>s[TAKEN]],['Executioner','💀',s=>s[KOS]],['Eagle Eye','🔭',s=>s[SHOTN]>1&&s[HITN]/s[SHOTN]>=.6?s[HITN]/s[SHOTN]:0],['Untouched','🛡️',s=>1e6-s[TAKEN]],['Spray and Pray','💨',s=>s[SHOTN]-s[HITN]],['Own Goal','💣',s=>s[SELF]]]
 // Satu gelar per orang, yang paling lucu dibagi duluan. Gelar hanya untuk yang nilainya memang tertinggi; sisanya dapat SISA sesuai mainnya.
-const SISA=s=>!s[DMG]?'🕊️ Cinta Damai':s[HITN]*2>=s[SHOTN]?'👌 Lumayan Jago':'🚶 Numpang Lewat'
+const SISA=s=>!s[DMG]?'🕊️ Pacifist':s[HITN]*2>=s[SHOTN]?'👌 Pretty Good':'🚶 Just Passing By'
 function gelar(st){let out=st.map(()=>-1);for(let k of [7,0,3,6,4,2,1,5]){
  let v=st.map(GELAR[k][2]),pool=st.map((_,i)=>i).filter(i=>v[i]>0),top=pool.sort((a,b)=>v[b]-v[a])[0];if(top!==undefined&&out[top]<0)out[top]=k}return out}
 function ending(){if(!fin)return
  let {g,ids,names,me}=fin,R=room,win=g.units.filter(u=>u.hp),w=win[0],order=g.units.map((_,i)=>i).sort((a,b)=>!!g.units[b].hp-!!g.units[a].hp||g.st[b][DMG]-g.st[a][DMG]),tag=gelar(g.st),mvp=order.slice().sort((a,b)=>g.st[b][DMG]-g.st[a][DMG])[0]
  let who=i=>R?names[i]:'P'+(i+1)+' · '+heroes[g.units[i].id][0],wins=i=>R?.m.find(x=>x[0]===ids[i])?.[6]||0,lead=Math.max(1,...g.units.map((_,i)=>wins(i)))
  $('winner').textContent=!w?'Draw!':g.mode==='team'?'Team '+TEAM[w.tm]+' wins!':who(g.units.indexOf(w))+' wins!'
- $('summary').textContent=g.n+' giliran · '+(w?win.reduce((s,u)=>s+u.hp,0)+' HP tersisa':'Semuanya KO')+(g.n>=sdAt(g)?' · Sudden Death':'')
+ $('summary').textContent=g.n+' turns · '+(w?win.reduce((s,u)=>s+u.hp,0)+' HP left':'Everyone is KO')+(g.n>=sdAt(g)?' · Sudden Death':'')
  let star=w||g.units[mvp];put('champ','<span style="--c:'+heroes[star.id][2]+';background-image:url(\''+url('ss/cutin-'+star.id+'.webp')+'\')"></span>'+(w?'<i class=winner></i>':''))
  put('board','<div class="row head"><span></span><span></span><span></span><span>DMG</span><span>KO</span><span>PERFECT</span><span class=opt>Hit</span><span class=opt>Best</span></div>'+order.map((i,n)=>{let s=g.st[i],u=g.units[i],k=tag[i],t=R&&talk[ids[i]],x=wins(i)
  return '<div class="row'+(i===me?' me':'')+(u.hp?' won':'')+'" style="--c:'+(g.mode==='team'?TCOL[u.tm]:heroes[u.id][2])+'"><span class="rank r'+n+'"'+(n<3?' style="background-position:'+n*50+'% 0" aria-label='+(n+1)+'>':'>'+(n+1))+'</span>'+face(u.id)+'<div class=id><strong>'+(i===mvp&&s[DMG]?'<em class=mvp>MVP</em> ':'')+esc(who(i))+(x?' <em>'+(x===lead?'<i class=crown></i>':'🏆')+x+'</em>':'')+'</strong><small>'+(k<0?SISA(s):'<i class=gelar style="background-position:'+k*100/7+'% 0"></i>'+GELAR[k][0])+'</small>'+(t?.until>now()?'<span class=say>'+stick(t.e)+esc(t.txt)+'</span>':'')+'</div><b>'+s[DMG]+'</b><span>'+s[KOS]+'</span><span>'+s[PERF]+'</span><span class=opt>'+(s[SHOTN]?round(s[HITN]/s[SHOTN]*100)+'%':'–')+'</span><span class=opt>'+s[BEST]+'</span></div>'}).join(''))
- $('endTalk').hidden=!R;$('look').hidden=!!R&&!playing;$('again').textContent=R?'Back to Lobby':'Play Again';$('endNote').textContent=R&&!playing?'Yang lain udah di lobby.':''}
+ $('endTalk').hidden=!R;$('look').hidden=!!R&&!playing;$('again').textContent=R?'Back to Lobby':'Play Again';$('endNote').textContent=R&&!playing?'The others are back in the lobby.':''}
 $('angle').oninput=()=>{if(!can())return;touch();focus();active().a=+$('angle').value;sync()}
 $('flip').onclick=()=>{if(!charge)request('flip')}
 // Tahan spasi atau tombol TEMBAK untuk mengisi tenaga, lepas untuk menembak. Garis putih = tenaga terakhir.
 const FULL=1900
 let charge=0,mark=0,charging
-function gauge(){let p=active().p;$('fill').style.clipPath='inset(0 '+(100-(charge?p:0))+'% 0 0)';$('last').style.left=2.34+(charge?mark:p)*.953+'%';$('pv').textContent=charge?p+'%':'last '+p+'%';$('fire').classList.toggle?.('press',!!charge);$('fire').textContent=charge?'RELEASE!':'HOLD TO FIRE'}
+function gauge(){let p=active().p;$('fill').style.clipPath='inset(0 '+(100-(charge?p:0))+'% 0 0)';$('last').style.left=(charge?mark:p)+'%';$('pv').textContent=charge?p+'%':'Last shot '+p+'%';$('fire').classList.toggle?.('press',!!charge);$('fire').textContent=charge?'RELEASE!':'HOLD TO FIRE'}
 function load(){focus();if(charge||!can())return;halt();touch();mark=active().p;charge=now();fillUp();charging=setInterval(fillUp,25)}
 function fillUp(){if(!can())return drop();setPower();gauge();if(left()<200)release()}
 function stopLoad(){clearInterval(charging);charge=0}
@@ -138,9 +139,18 @@ onkeyup=e=>{if(e.key===' '&&charge){e.preventDefault();return release()}
 $('look').onclick=()=>$('result').close()
 function layer(w,h){let el=document.createElement('canvas');el.width=w;el.height=h;return el}
 const bg=layer(VW,VH),ground=layer(VW,VH)
+// Arena selebar layar: lebar pandangan ikut bentuk layar, tinggi selalu VH. DOCK = tinggi panel bawah dalam satuan arena.
+// DENSE = ketajaman gambar. Turun ke 1 dan tidak naik lagi kalau 60 frame berturut-turut rata-ratanya lebih lambat dari 24 md.
+let DOCK=0,DENSE=1,LIMIT=2,pace=0,paced=0,frameAt=0
+function speed(time){let g=time-frameAt;frameAt=time;if(document.hidden||g>120||LIMIT===1){paced=pace=0;return}pace+=g;if(++paced===60){if(pace/60>24&&DENSE>1){LIMIT=1;fit()}paced=pace=0}}
+function fit(){let f=$('field'),w=f.clientWidth,h=f.clientHeight;if(!w||!h)return
+ VW=clamp(Math.round(VH*w/h),380,1240);DENSE=clamp(Math.ceil(h*(globalThis.devicePixelRatio||1)/VH),1,LIMIT)
+ let a=f.getBoundingClientRect(),b=$('panel').getBoundingClientRect();DOCK=Math.max(0,a.bottom-b.top)*VH/h
+ if(f.width!==VW*DENSE||f.height!==VH*DENSE){f.width=VW*DENSE;f.height=VH*DENSE;bg.width=VW;landscape();cam.x=clamp(cam.x,0,Math.max(0,W-VW));c=ctx}}
 function rect(x,y,w,h,col){c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h)}
 function disc(x,y,r,col){r=Math.round(r);for(let j=-r;j<=r;j++){let k=Math.round(Math.sqrt(r*r-j*j));rect(x-k,y+j,k*2+1,1,col)}}
-function label(txt,x,y,col,size=16){c.textAlign='center';c.font='900 '+size+'px monospace';c.lineWidth=4;c.strokeStyle='#211938';c.strokeText(txt,x,y);c.fillStyle=col;c.fillText(txt,x,y)}
+const FACE='"Barlow Condensed","Avenir Next Condensed","Arial Narrow",sans-serif'
+function label(txt,x,y,col,size=16){c.textAlign='center';c.font='italic 800 '+size*1.12+'px '+FACE;c.lineJoin='round';c.lineWidth=3.5;c.strokeStyle='#0a1022';c.strokeText(txt,x,y);c.fillStyle=col;c.fillText(txt,x,y)}
 function landscape(){
  c=bg.getContext('2d')
  let gr=c.createLinearGradient(0,0,0,VH);['#514596','#bc659f','#ff966f','#ffce83','#994978','#392755'].forEach((s,i)=>gr.addColorStop(i/5,s))
@@ -164,7 +174,7 @@ function pillar(x,y){let row=y>>4,at=x+(row%2)*17,[lit,dim]=ROCK[G.map],up=solid
  rect(x,y,1,1,side?'#241a36':up?'#d9d0e8':solid(x,y-5)!==5?lit:y%16<1||at%34<1?'#2f2542':y%16<3?lit:rand((x>>2)*31+(y>>2))>.8?lit:dim)}
 // Rintangan: peti kayu dan batu.
 function chunk(x,y,kind){if(kind===5)return pillar(x,y);let edge=solid(x,y-2)!==kind||solid(x,y+2)!==kind||solid(x-2,y)!==kind||solid(x+2,y)!==kind
- rect(x,y,1,1,edge?'#33203a':kind===2?(y%8===0?'#7d4526':(x+y)%13===0?'#e0a35c':'#bf7a3f'):rand((x>>2)*91+(y>>2))>.6?'#a392b8':solid(x-5,y-6)===kind?'#75648f':'#c3b4d2')}
+ rect(x,y,1,1,edge?theme().rock[0]:kind===2?(y%8===0?'#7d4526':(x+y)%13===0?'#e0a35c':'#bf7a3f'):rand((x>>2)*91+(y>>2))>.6?theme().rock[1]:solid(x-5,y-6)===kind?theme().rock[2]:theme().rock[3])}
 function soil(x0,x1){ // Pulau Bara digambar per piksel
  for(let x=Math.max(0,x0);x<Math.min(W,x1);x++){let dep=0
  for(let y=0;y<H;y++){
@@ -180,7 +190,34 @@ function soil(x0,x1){ // Pulau Bara digambar per piksel
  rect(x,y,1,1,col);dep++
  if(dep===1&&x%13===0&&(y<1||!map[(y-1)*W+x])){rect(x,y-5,2,6,'#b3dc48');rect(x+2,y-3,3,3,'#e5ec60');if(x%39===0)rect(x-1,y-7,4,3,'#ff8266')}
  }}}
+// Warna tiap map: ink = garis tepi, rim = tepi lubang, batu [tepi, bintik, bayangan, terang], kabut bawah, udara (salju, bara, dan lain-lain).
+const THEME={
+ aurora:{ink:[14,32,66],rim:[12,28,58],rock:['#0e2042','#8fcbe8','#4f8fc4','#d8f3ff'],fog:'#0d1f44',air:['#e6f6ff'],n:54,fall:.018},
+ bara:{ink:[42,12,22],rim:[52,14,16],rock:['#2a0f18','#8a5a52','#4f3038','#b98a70'],fog:'#2a0a1c',air:['#ffb347','#ff7a3c','#ffe08a'],n:40,fall:-.022},
+ port:{ink:[43,22,24],rim:[50,24,24],rock:['#2b1a1e','#a08a72','#6f5a4e','#d8c3a0'],fog:'#16263f',air:['#ffe9b0','#fff6dc'],n:22,fall:.006},
+ neon:{ink:[16,14,42],rim:[14,12,40],rock:['#120f2c','#6f78a8','#474c7c','#b4bce0'],fog:'#0d0b2c',air:['#9fc4ff'],n:70,fall:.42,rain:9},
+ cake:{ink:[74,28,44],rim:[70,26,40],rock:['#4a1f2e','#ffb7cf','#c9718f','#ffe3ea'],fog:'#3b1d47',air:['#ffd3e6','#fff3b8','#c9f0ff'],n:38,fall:.02}}
+const theme=()=>THEME[MAPS[G.map].id]
+// ---- MAP LUKISAN: tanah dari art/map2/<id>/terrain, isi lubang dari inner, latar tiga lapis.
+const art2=k=>pic('map2/'+MAPS[G.map].id+'/'+k+'.webp'),painted2=()=>!!SHAPE[MAPS[G.map].id]
+let pure=null,core2=null
+const pixels=(im,w,h)=>{let el=layer(w,h),x=el.getContext('2d');x.drawImage(im,0,0);return x.getImageData(0,0,w,h).data}
+function stamp(){let im=art2('terrain'),w=W/2;core2={id:G.map,d:pixels(art2('inner'),512,512)}
+ c.drawImage(im,0,0,w,H);c.save();c.translate(W,0);c.scale(-1,1);c.drawImage(im,0,0,w,H);c.restore()
+ let D=c.getImageData(0,0,W,H),d=D.data,[r,g,b]=theme().ink,ink=i=>{d[i*4]=r;d[i*4+1]=g;d[i*4+2]=b;d[i*4+3]=255}
+ for(let i=0;i<fresh.length;i++)if(!fresh[i]||fresh[i]>1&&fresh[i]<5)d[i*4+3]=0;else if(d[i*4+3]<255)ink(i)
+ // Ujung yang dibulatkan diberi garis tepi seperti bagian bawah gambar.
+ for(let p of plan(G).list)for(let x=p.l;x<=p.r;x++){if(Math.min(x-p.l,p.r-x)>54)continue;let [a,b]=slab(G,0,p,x);for(let y=a+2;y<Math.min(b,H-2);y++){let i=y*W+x;if(!fresh[i-2]||!fresh[i+2]||!fresh[i+2*W])ink(i)}}
+ c.putImageData(D,0,0);pure=layer(W,H);pure.getContext('2d').drawImage(ground,0,0)}
+// Lubang: tepi gelap (atau warna senjata), lalu isi tanah, lalu lukisan asli. Bagian inti tetap utuh.
+function gouge(x,y,r){let R=r+18,l=Math.max(0,Math.floor(x-R)),t=Math.max(0,Math.floor(y-R)),w=Math.min(W,Math.ceil(x+R))-l,h=Math.min(H,Math.ceil(y+R))-t;if(w<1||h<1)return
+ let A=c.getImageData(l,t,w,h),a=A.data,b=pure.getContext('2d').getImageData(l,t,w,h).data,q=core2.d,dark=theme().rim,hot=BURN[scars[[G.seed,x,y,r].join()]],burn=hot&&[1,3,5].map(k=>parseInt(hot.slice(k,k+2),16)),rim=Array.from({length:12},(_,i)=>6+rand(x+i*7.3+r)*8)
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){let X=l+i,Y=t+j,k=map[Y*W+X],o=(j*w+i)*4;if(!k){a[o+3]=0;continue}if(k===5){for(let z=0;z<4;z++)a[o+z]=b[o+z];continue}if(k!==1)continue
+  let d=Math.hypot(X-x,Y-y)-r,s=((Math.atan2(Y-y,X-x)/6.2832+1)%1)*12,e=rim[Math.floor(s)%12]*(1-s%1)+rim[Math.ceil(s)%12]*(s%1);if(d<-1||d>e)continue
+  let n=((Y&511)*512+(X&511))*4,f=d<2?0:.62+.38*clamp(d/e,0,1);for(let z=0;z<3;z++)a[o+z]=d<2?(burn?burn[z]:dark[z]):q[n+z]*f;a[o+3]=255}
+ c.putImageData(A,l,t)}
 function punch([x,y,r,ice]){
+ if(painted2()&&!ice)return gouge(x,y,r)
  if(ice){let g=(j,k)=>map[k*W+j]===4;return spike(x,y,r,(j,k)=>{if(!g(j,k))return;let edge=!solid(j-2,k)||!solid(j+2,k)||!solid(j,k-2),q=(j-x)*1.4+(y-k)*.3;rect(j,k,1,1,edge?'#2f6d8c':q<-6?'#f2fdff':q<8?'#a9e6f7':'#6cc0dc')})}
  // Lubang ledakan. Hanya bagian sekitarnya yang digambar ulang.
  if(!G.map){for(let j=Math.max(0,Math.ceil(y-r));j<=Math.min(H-1,y+r);j++){let w=Math.sqrt(r*r-(y-j)**2),a=Math.ceil(x-w);c.clearRect(a,j,Math.floor(x+w)+1-a,1)}scar(x,y,r);return bare(x,y,r)}
@@ -216,16 +253,16 @@ function drawChunks(time){let k=Math.min(3,(time-chunkAt)*.06);chunkAt=time
 let painted='',done=[]
 function paint(){
  if(dirty==='all'&&painted===built&&done.length<=applied.length&&done.every((h,i)=>h===applied[i]))dirty=applied.slice(done.length).map(h=>h.split(',').map(Number))
- let m=MAPS[G.map],tex=m.id==='bara'?[]:[0,1].map(v=>pic('maps/'+m.id+'-'+v+'.png'))
+ let m=MAPS[G.map],tex=painted2()?[art2('terrain'),art2('inner')]:m.id==='bara'?[]:[0,1].map(v=>pic('maps/'+m.id+'-'+v+'.png'))
  if(tex.some(t=>!t.ok)){if(dirty==='all')return}
  c=ground.getContext('2d')
  if(dirty==='all'){
  if(ground.width!==W||ground.height!==H){ground.width=W;ground.height=H}
  c.clearRect(0,0,W,H);c.imageSmoothingEnabled=false
- if(!G.map){let now=map;map=fresh;soil(0,W);map=now}
- else{for(let p of plan(G).list)for(let x=p.l;x<=p.r;x++){let t=tex[p.v],[a,b]=slab(G,m,p,x),row=PROFILE[m.id][p.v][Math.min(63,Math.floor(column(p,x)*64))],h=row[1]>row[0]?(b-a)*100/(row[1]-row[0]):p.h
+ if(!G.map&&!painted2()){let now=map;map=fresh;soil(0,W);map=now}
+ else{if(painted2())stamp();else for(let p of plan(G).list)for(let x=p.l;x<=p.r;x++){let t=tex[p.v],[a,b]=slab(G,m,p,x),row=PROFILE[m.id][p.v][Math.min(63,Math.floor(column(p,x)*64))],h=row[1]>row[0]?(b-a)*100/(row[1]-row[0]):p.h
  c.drawImage(t,Math.min(t.naturalWidth-1,column(p,x)*t.naturalWidth),0,1,t.naturalHeight,x,a-h*row[0]/100,1,h)}
- for(let i=0;i<map.length;i++)if(fresh[i]>1)chunk(i%W,Math.floor(i/W),fresh[i])}
+ for(let i=0;i<map.length;i++)if(fresh[i]>1&&!(fresh[i]===5&&painted2()))chunk(i%W,Math.floor(i/W),fresh[i])}
  for(let h of applied)punch(h.split(',').map(Number))
  }else for(let h of dirty)punch(h)
  dirty=[];painted=built;done=applied.slice();c=ctx
@@ -344,25 +381,46 @@ function aimCam(t,snap){
  else{let u=active();x=u.x+u.d*90;y=u.y-90}
  if(film)rest=t>=film.frames.length-1?{x,y,until:now()+700}:null;else if(rest?.until>now()){x=rest.x;y=rest.y}
  if(look&&!film){x=look.x;y=look.y}
- x=clamp(x-VW/2,0,W-VW);y=clamp(y-VH/2,film?-1500:0,H-VH);let k=snap?1:film?.28:look?.5:.09
+ x=clamp(x-(VW>>1),0,W-VW);y=clamp(y-VH/2,film?-1500:-60,H-VH+DOCK);let k=snap?1:film?.28:look?.5:.09
  cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k}
+// Latar berlapis: [nama, lebar, tinggi, tempat kaki]. Makin dekat makin cepat ikut kamera. Lapisan menempel di dasar.
+const DEPTH=[['bg-1',.2],['bg-2',.45],['bg-3',.8]],CREW={ // titik kaki di bg-3; 0 = cari sendiri dari gambar
+ aurora:{loop:[[1318,612]],fans:[[575,0],[668,0],[1400,0]]},bara:{loop:[[1644,329]],fans:[[54,379],[324,301],[1370,220]]},port:{loop:[[1644,313]],fans:[[54,240],[324,181],[1370,220]]},
+ neon:{loop:[[1489,202]],fans:[[158,174],[364,186],[1320,194]]},cake:{loop:[[1644,335]],fans:[[54,356],[324,301],[1370,300]]}}
+let fansMood=null,snowX=0,snowAt=0,perch={}
+// Tinggi pijakan penonton: titik teratas lapisan bg-3 di kolom itu.
+function perchAt(im,x){let k=G.map+'.'+x;if(perch[k]==null){let d=layer(1,im.naturalHeight),q=d.getContext('2d');q.drawImage(im,-x,0);let a=q.getImageData(0,0,1,im.naturalHeight).data,y=0;while(y<im.naturalHeight-1&&a[y*4+3]<200)y++;perch[k]=y}return perch[k]}
+function vista(){let time=performance.now(),tx=W>VW?cam.x/(W-VW):0,ty=H>VH?clamp(cam.y/(H-VH),0,1):1,far=0
+ c.imageSmoothingEnabled=true
+ for(let [k,v] of DEPTH){let im=art2(k);if(!im.ok)return false;let w=VW+640*v,h=VH+300*v,z=w/im.naturalWidth,ih=im.naturalHeight*z,x=-tx*(w-VW),y=h-ih-ty*(h-VH);if(k==='bg-1')y=Math.min(0,y);c.drawImage(im,x,y,w,ih);far={im,x,y,z}}
+ c.imageSmoothingEnabled=false
+ let {loop,fans}=CREW[MAPS[G.map].id],f=Math.floor(time/95),mood=fansMood&&time-fansMood.at<2600&&time>fansMood.at?fansMood.k:'idle'
+ for(let [x,y] of loop)sheet(art2('loop'),8,f%8,96,96,far.x+x*far.z-26,far.y+y*far.z-52,52,52)
+ fans.forEach(([x,y],i)=>sheet(art2('fan-'+mood),8,(f+i*3)%8,96,96,far.x+x*far.z-29,far.y+(y||perchAt(far.im,x))*far.z-54,58,58))
+ let {fog,air,n,fall,rain}=theme(),g=c.createLinearGradient(0,VH*.35,0,VH);g.addColorStop(0,fog+'00');g.addColorStop(1,fog+'88');c.fillStyle=g;c.fillRect(0,0,VW,VH)
+ // Salju, bara, hujan, atau taburan ikut angin, jadi arah angin terbaca dari layar.
+ snowX+=(wind()*.028+.012)*Math.min(60,time-snowAt);snowAt=time
+ for(let i=0;i<n;i++){let z=1+i%3,x=((rand(i*3)*VW+snowX*z*.7-cam.x*.25*z)%VW+VW)%VW,y=((rand(i*7)*VH+time*fall*z-cam.y*.25*z)%VH+VH)%VH;c.globalAlpha=.25+.2*z;if(rain)rect(x,y,1,rain+z*3,air[0]);else rect(x+Math.sin(time*.001+i)*5,y,z,z,air[i%air.length])}
+ c.globalAlpha=1;return true}
+// Warna: latar map lama dibuat lebih redup dan berkabut sekali saja, lalu disimpan. Tidak menambah kerja tiap frame.
+const MIST={bara:'#3a2a6338',port:'#2c5a7e4d',neon:'#1a144040',cake:'#7d5a864d'},toned={}
+function muted(im,id){let w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=id+w+(im.ok?1:0);if(toned[k])return toned[k]
+ let el=layer(w,h),x=el.getContext('2d');x.filter='saturate(.68) brightness(.86)';x.drawImage(im,0,0);x.filter='none';x.fillStyle=MIST[id]||'#0f235030';x.fillRect(0,0,w,h);return toned[k]=el}
 function scenery(){
+ if(painted2()&&vista())return
  let m=MAPS[G.map],im=m.id==='bara'?bg:pic('maps/'+m.id+'-sky.jpg');if(m.id!=='bara'&&!im.ok)im=bg
- let z=1.18;c.drawImage(im,-(W>VW?cam.x/(W-VW):0)*VW*(z-1),-(H>VH?Math.max(0,cam.y)/(H-VH):0)*VH*(z-1),VW*z,VH*z)}
-// Kompas angin di tengah atas dan sisa waktu di kiri atas. Di layar kecil digambar lebih besar supaya tetap terbaca.
+ im=muted(im,m.id);let z=1.18;c.drawImage(im,-(W>VW?cam.x/(W-VW):0)*VW*(z-1),-(H>VH?Math.max(0,cam.y)/(H-VH):0)*VH*(z-1),VW*z,VH*z)}
+// Tulisan giliran di tengah layar. HP, waktu, angin, dan cuaca ada di elemen HTML (sync dan clock).
 let turnAt=0
-const hudPic=n=>pic('hud/'+n+'.png')
 function hud(){
- let k=$('field').clientWidth<600?1.75:1,x=VW/2,y=44*k,s=80*k,w=wind(),ring=hudPic('wind'),arrow=hudPic('wind-arrow')
- if(ring.ok){c.drawImage(ring,x-s/2,y-s/2,s,s);if(w&&arrow.ok){c.save();c.translate(x,y);if(w<0)c.rotate(Math.PI);c.drawImage(arrow,-s/2,-s/2,s,s);c.restore()}label(Math.abs(w),x,y+8*k,'#fff4d6',22*k)}
- // Nama jurus hilang begitu hasil muncul, supaya tidak menimpa HIT dan PERFECT.
- if(playing&&!over()&&!(film&&frameOf(performance.now())>=film.frames.length))label($('turn').textContent,x,y+s/2+17*k,film?heroes[active().id][2]:colorOf(active()),16*k)
- if(playing&&!over()&&!film){let n=sdAt(G)-G.n;if(n<=0)label('🔥 SUDDEN DEATH · DAMAGE 1,5x',x,y+s/2+36*k,'#ff8a4d',13*k);else if(n<=G.units.length)label('Sudden death '+n+' giliran lagi',x,y+s/2+36*k,'#ff8a4d',13*k)}
- if(playing&&!over()){let s=weather(),[ic,name,,col]=SKY[s.k],low=!film&&sdAt(G)-G.n<=G.units.length;label(s.on?ic+' '+name+' · '+s.left+' giliran lagi':ic+' '+name+' datang '+s.left+' giliran lagi',x,y+40*k+(low?55:36)*k,s.on?col:'#cfc6e6',13*k)}
  if(!due||!playing||film||over()||now()<omen)return
- let since=performance.now()-turnAt;if(room&&mine()&&since<1500){c.globalAlpha=clamp((1500-since)/300,0,1);label('GILIRAN KAMU!',VW/2,VH*.36,'#ffe664',44*(k>1?1.4:1)*(1+Math.max(0,1-since/160)));c.globalAlpha=1}
- let n=Math.ceil(left()/1000),d=hudPic(n<=5?'digits-red':'digits'),pop=n<=5?1+.12*(left()%1000/1000):1
- if(d.ok)[...String(n)].forEach((q,i)=>c.drawImage(d,q*64,0,64,80,12*k+i*34*k,8*k,40*k*pop,50*k*pop))}
+ let since=performance.now()-turnAt;if(room&&mine()&&since<1500){c.globalAlpha=clamp((1500-since)/300,0,1);label('YOUR TURN!',VW/2,VH*.4,'#ffd43b',Math.min(54,VW/9)*(1+Math.max(0,1-since/160)));c.globalAlpha=1}}
+// Baris info: angin dan ramalan.
+function strip(){let w=wind(),s=weather(),[ic,name]=SKY[s.k],n=sdAt(G)-G.n,t=k=>k+(k===1?' turn':' turns')
+ $('wind').innerHTML='Wind '+(w?'<i class=gust style="--w:'+Math.abs(w)+';transform:scaleX('+(w<0?-1:1)+')"></i> ':'')+Math.abs(w)
+ $('wind').ariaLabel='Wind '+Math.abs(w)+(w<0?' to the left':w>0?' to the right':'')
+ $('sky').textContent=ic+' '+(s.on?name+', '+t(s.left)+' left':name+' in '+t(s.left))
+ $('late').textContent=n<=0?'🔥 1.5x damage':n<=G.units.length?'🔥 Sudden death in '+t(n):''}
 // ---- SUDDEN DEATH. Gambar dari art/final dipakai kalau namanya sudah ada di FINAL, kalau belum digambar dari kode.
 const FINAL=['sd-skull','sd-fire','txt-sudden']
 const finalPic=k=>FINAL.includes(k)&&pic('final/'+k+'.webp')
@@ -385,14 +443,14 @@ function doom(k,time){let a=clamp(k/.1,0,1)*clamp((1-k)/.1,0,1),z=clamp((k-.08)/
  for(let q of [-1,1]){rect(q*34-20,-14,40,34,'#211938');rect(q*34-9,-3,18,16,'#ff5a1c');rect(q*34-4,1,8,8,'#ffe07a');c.save();c.translate(q*34,-20);c.rotate(q*-.35);rect(-24,-6,48,10,'#211938');c.restore()}
  rect(-7,24,14,14,'#211938');R(-58,-66,116,30,'#fff');for(let [q,w,r] of [[-42,-88,30],[42,-88,30],[0,-98,36]])disc(q,w,r+5,'#211938');for(let [q,w,r] of [[-42,-88,30],[42,-88,30],[0,-98,36]])disc(q,w,r,'#fff');rect(-58,-66,116,8,'#d9d3ea');c.restore()}
  if(k>.24){let p=(k-.24)/.76,big=1+.6*Math.max(0,1-p*9);if(!FINAL.includes('txt-sudden')||!words(['sudden:'+Math.min(5,Math.floor(p*12))],VW/2,VH*.83,88))label('SUDDEN DEATH!',VW/2,VH*.79,'#ff6a3d',58*big)
- if(k>.38){label('Damage 1,5x. Tiap mulai giliran, kamu kebakar.',VW/2,VH*.9,'#ffe07a',19)}}
+ if(k>.38){label('1.5x damage. You burn at the start of every turn.',VW/2,VH*.9,'#ffe07a',19)}}
  c.globalAlpha=1}
 // ---- CUACA. Pilar tornado dan force ikut dunia, satelit dan bulan menempel di langit layar. Yang baru diramalkan digambar tipis putus-putus.
 let skyKey='',skyAt=-1e9
 function pillarOf(time){let s=weather(),{x,k,on}=s;if(!playing||k>FORCE)return
  let top=Math.min(0,cam.y)-20,h=H-top,col=SKY[k][3]
  if(!on){c.globalAlpha=.4;for(let y=top-(time*.02%28);y<H;y+=28)for(let q of [-1,1])rect(x+q*COL-1,y,3,14,col);c.globalAlpha=1
-  let y=cam.y+178;label(SKY[k][0]+' '+s.left,x,y,col,18);return}
+  let y=cam.y+150;label(SKY[k][0]+' '+s.left,x,y,col,18);return}
  if(k===TORNADO){c.globalAlpha=.2;rect(x-COL,top,COL*2,h,col);for(let y=top,i=0;y<H;y+=15,i++){let a=time*.007+i*.55,w=COL*(.75+.25*Math.sin(i*.9+time*.002)),q=Math.sin(a)*w*.55;c.globalAlpha=.7;rect(x-w,y,w*2,3,'#4d93c4');c.globalAlpha=.95;rect(x+q-13,y-1,26,5,Math.cos(a)>0?'#fff':col)}}
  else{let p=.5+.5*Math.sin(time*.006);c.globalAlpha=.22+.12*p;rect(x-COL,top,COL*2,h,col);c.globalAlpha=.4;rect(x-COL*.45,top,COL*.9,h,'#fff3b0');c.globalAlpha=.9;for(let i=0;i<34;i++){let y=H-((time*.12+i*97)%h);rect(x-COL+4+rand(i*3)*(COL*2-10),y,4,12,i%2?'#fff':col)}for(let q of [-1,1])rect(x+q*COL-1,top,3,h,col)}
  c.globalAlpha=1}
@@ -405,17 +463,17 @@ function herald(time){let s=weather(),key=G.seed+'.'+Math.floor(G.n/lap(G)),on=p
  if(on&&key!==skyKey){skyKey=key;skyAt=s.on?time:-1e9;if(s.on)for(let j=0;j<4;j++)tone(320+j*150,380+j*150,.13,'triangle',j*.09,.09)}
  if(film)skyAt=-1e9
  let f=(time-skyAt)/2600;if(f<0||f>=1||now()<omen)return
- let [ic,name,info,col]=SKY[s.k],k=$('field').clientWidth<600?1.4:1;c.globalAlpha=Math.min(1,f*10,(1-f)*5);rect(0,VH*.48,VW,86*k,'#17122bd0');label(ic+' '+name.toUpperCase()+'!',VW/2,VH*.48+42*k,col,(34+18*Math.max(0,1-f*12))*k);label(info,VW/2,VH*.48+70*k,'#fff',15*k);c.globalAlpha=1}
+ let [ic,name,info,col]=SKY[s.k],k=Math.min(1,VW/560);c.globalAlpha=Math.min(1,f*10,(1-f)*5);rect(0,VH*.48,VW,86*k,'#0a1022d0');label(ic+' '+name.toUpperCase()+'!',VW/2,VH*.48+42*k,col,(34+18*Math.max(0,1-f*12))*k);label(info,VW/2,VH*.48+70*k,'#fff',15*k);c.globalAlpha=1}
 let mini
 function minimap(){
- if(W<=VW)return;let k=(G.big?230:192)/W,x=VW-W*k-10,y=10
- c.globalAlpha=.82;mini={x,y,k};rect(x-2,y-2,W*k+4,H*k+4,'#17122b');c.drawImage(ground,x,y,W*k,H*k);c.globalAlpha=1
+ if(W<=VW)return;let k=Math.min(G.big?180:150,VW*.3)/W,x=VW-W*k-12,y=VH-DOCK-H*k-10
+ c.globalAlpha=.82;mini={x,y,k};rect(x-2,y-2,W*k+4,H*k+4,'#0a1022');c.drawImage(ground,x,y,W*k,H*k);c.globalAlpha=1
  c.strokeStyle='#fff';c.lineWidth=1;{let top=Math.max(0,cam.y),h=cam.y+VH-top;if(h>0)c.strokeRect(x+cam.x*k+.5,y+top*k+.5,VW*k,h*k)}
  {let s=weather();if(playing&&s.k<THOR){c.globalAlpha=s.on?.85:.4;rect(x+(s.x-COL)*k,y,COL*2*k,H*k,SKY[s.k][3]);c.globalAlpha=1}}
  G.units.forEach((u,i)=>{if(u.hp){if(i===G.turn)disc(x+u.x*k,y+u.y*k-3,5,'#fff');disc(x+u.x*k,y+u.y*k-3,3,colorOf(u))}})}
 // Kartu map digambar dari susunan pijakan yang dipakai di permainan.
-const cards=MAPS.map((m,i)=>{let el=layer(240,125),sky=i?pic('maps/'+m.id+'-sky.jpg'):null,tex=i?[0,1].map(v=>pic('maps/'+m.id+'-'+v+'.png')):[]
- let draw=()=>{let x=el.getContext('2d'),g={map:i,big:0,seed:5};x.drawImage(sky||bg,0,0,240,125);x.scale(240/SIZES[0].w,125/SIZES[0].h)
+const cards=MAPS.map((m,i)=>{let el=layer(240,125),own=SHAPE[m.id],sky=own?pic('map2/'+m.id+'/bg-1.webp'):i?pic('maps/'+m.id+'-sky.jpg'):null,whale=own&&pic('map2/'+m.id+'/bg-3.webp'),land=own&&pic('map2/'+m.id+'/terrain.webp'),tex=own?[whale,land]:i?[0,1].map(v=>pic('maps/'+m.id+'-'+v+'.png')):[]
+ let draw=()=>{let x=el.getContext('2d'),g={map:i,big:0,seed:5};x.drawImage(sky||bg,0,0,240,125);if(own){x.drawImage(whale,0,12,240,102);x.drawImage(land,0,0,120,125);x.translate(240,0);x.scale(-1,1);x.drawImage(land,0,0,120,125);return}x.scale(240/SIZES[0].w,125/SIZES[0].h)
  for(let p of plan(g).list)for(let k=p.l;k<=p.r;k+=4){let [a,b]=slab(g,m,p,k),t=tex[p.v];if(t)x.drawImage(t,column(p,k)*(t.naturalWidth-3),0,3,t.naturalHeight,k,a,6,b-a);else{x.fillStyle='#713953';x.fillRect(k,a,6,b-a);x.fillStyle='#a5d94c';x.fillRect(k,a,6,18)}if(p.main&&deep(g,k)>12){let q=p.y-lift(g,p,k)+p.h*HARD;x.fillStyle=ROCK[i][1];x.fillRect(k,q,5,SIZES[0].h-q)}}}
  el.paint=()=>Promise.all([sky,...tex].filter(Boolean).map(im=>im.decode())).then(draw).catch(()=>{});return el})
 // Pembuka SS ala game fighting: layar gelap, pita miring, karakter masuk lalu melesat.
@@ -440,8 +498,8 @@ function demo(time){
  let el=$('demo'),id=+el?.dataset?.id,D=DEMO[id];if(!D)return
  let x=el.getContext('2d'),w=el.width,h=el.height,xs=D.f.flat(),far=Math.max(D.e+70,...xs.filter((_,i)=>i%2===0)),tall=Math.max(120,...xs.filter((_,i)=>i%2)),z=Math.min((w-44)/far,(h-44)/tall),X=v=>26+v*z,Y=v=>h-24-v*z
  let n=D.f.length*3,T=time*.075%(n+80),hit=Math.max(...D.b.map(b=>b[0])),go=clamp((T-hit)/18,0,1),foe=(id+1)%heroes.length,car=(i,cx,d,j=0)=>{let im=pics[i*3];if(im?.ok){let q=34,r=q*im.naturalHeight/im.naturalWidth;x.save();x.translate(cx,h-23+j);x.scale(d,1);x.drawImage(im,-q/2,-r,q,r);x.restore()}}
- x.imageSmoothingEnabled=false;x.fillStyle='#17122b';x.fillRect(0,0,w,h);x.fillStyle='#3a3160';x.fillRect(0,h-24,w,24);x.fillStyle='#8f7bc4';x.fillRect(0,h-24,w,2)
- for(let [t,bx,by,r] of D.b)if(T>=t){x.fillStyle='#17122b';x.beginPath();x.arc(X(bx),Math.max(h-24,Y(by)),r*z,0,Math.PI);x.fill()}
+ x.imageSmoothingEnabled=false;x.fillStyle='#0a1022';x.fillRect(0,0,w,h);x.fillStyle='#3a3160';x.fillRect(0,h-24,w,24);x.fillStyle='#8f7bc4';x.fillRect(0,h-24,w,2)
+ for(let [t,bx,by,r] of D.b)if(T>=t){x.fillStyle='#0a1022';x.beginPath();x.arc(X(bx),Math.max(h-24,Y(by)),r*z,0,Math.PI);x.fill()}
  car(id,X(0),1);car(foe,X(D.e+D.m*go),-1,go&&go<1?-7*Math.sin(go*Math.PI):0)
  x.fillStyle=heroes[id][2]
  for(let j=0;j<=Math.min(D.f.length-1,T/3);j++){x.globalAlpha=.45;for(let i=0;i<D.f[j].length;i+=2)x.fillRect(X(D.f[j][i])-1,Y(D.f[j][i+1])-1,2.5,2.5)}
@@ -473,9 +531,12 @@ function ultfx(t,time){for(let e of film.fx||[]){if(t<e.t||t>e.end)continue
  if(k==='cage'){let o=G.units[e.i],p=spotAt(o,e.i,t)||o,r=50+2*Math.sin(t*.2);if(!ultArt(k,0,p.x,p.y-26,124,124,1)){disc(p.x,p.y-26,r,'#ff9fd038');c.lineWidth=5;c.strokeStyle='#ff9fd0';c.beginPath();c.arc(p.x,p.y-26,r,0,7);c.stroke();c.lineWidth=2;c.strokeStyle='#fff';c.beginPath();c.arc(p.x,p.y-26,r-6,3.5,4.6);c.stroke();disc(p.x-20,p.y-50,6,'#ffffffd0')}}
  if(k==='bill'){let q=clamp((t-e.t)/(e.hit-e.t),0,1),o=e.i>=0?G.units[e.i]:null,a=e.n*2.4,tx=o?o.x+Math.cos(a)*22:x+Math.cos(a)*90,ty=o?o.y-26+Math.sin(a)*18:y+130,X=x+(tx-x)*q+Math.sin(q*9+a)*26*(1-q),Y=y+(ty-y)*q-Math.sin(q*Math.PI)*40;if(q>=1&&o&&e.end-t<16&&t%6<3)disc(X,Y,16,'#ff5a3c');if(!ultArt(k,0,X,Y,34,34,1)){c.save();c.translate(X,Y);c.rotate(q<1?Math.sin(t*.3+a)*.6:a%1-.5);rect(-10,-14,20,28,'#211938');rect(-8,-12,16,24,'#fff7df');for(let j=0;j<4;j++)rect(-5,-8+j*5,j===3?6:10,2,j===3?'#ff5a3c':'#8f84ad');c.restore()}}
 }}
-let lastTurn=''
+// Peluru: art/peluru/{flight3,trail,hit3}-ID. TEGAK: gambarnya sudah berputar sendiri atau berwajah, jadi tidak ikut miring dengan arah terbang.
+const TEGAK=[2,7,9],P3SIZE=.56,TRAIL=28
+const peluru=(k,id)=>pic('peluru/'+k+'-'+id+'.webp')
+let lastTurn='',fitAt=-1e9
 function draw(time){
- c=ctx;c.imageSmoothingEnabled=false
+ c=ctx;speed(time);if(time-fitAt>400){fitAt=time;fit()}c.setTransform?.(DENSE,0,0,DENSE,0,0);c.imageSmoothingEnabled=false
  let t=film?Math.floor(frameOf(time)):0,key=G.seed+'.'+G.map
  if(film)for(let b of film.blasts)if(t>=b.t&&!b.shown){b.shown=true;let h=b.hole===undefined?[b.x,b.y,b.radius]:b.hole;if(h&&!h[3]){burst({...b,x:h[0],y:h[1],radius:h[2]},time);scars[[G.seed,...h].join()]=film.id}for(let [i,d] of b.on||[])film.got[i]=(film.got[i]||0)+d,i!==G.turn&&jolt(d,time),hits.push({i,d,n:(film.count[i]=(film.count[i]||0)+1),at:time}),play('hit',.6,Math.min(2,.9+.1*film.count[i]));if(h)cut(...h);if(!b.quiet&&!play(b.radius>=50?'bigboom':'boom'+b.x%3,b.radius>=50?.42:.34,.92+(b.x%7)*.03))crash(clamp(b.radius/50,.4,1.3))}
  // PERFECT: berhenti sekejap tepat saat totalnya keluar.
@@ -484,25 +545,28 @@ function draw(time){
  if(dirty==='all'||dirty.length)paint()
  aimCam(t,key!==lastTurn);lastTurn=key;scenery();heaven(time)
  let kick=shock?shock.amp*Math.max(0,1-(time-shock.at)/330)**2:0,zoom=film?.final&&!calm?1+.32*(q=>q*q*(3-2*q))(clamp((t-film.slow[0])/10,0,1)):1,quake=film?.ss&&film.blasts.some(b=>!b.quiet&&t>=b.t&&t<b.t+22)?5:0;c.save();if(zoom>1){let v=G.units[film.victim],p=spotAt(v,film.victim,t)||v,X=clamp(p.x-cam.x,0,VW),Y=clamp(p.y-cam.y-70,90,VH);c.translate(X,Y);c.scale(zoom,zoom);c.translate(-X,-Y)}c.translate(-round(cam.x)+Math.sin(t*2.1)*quake+Math.sin(time*.09)*kick,-round(cam.y)+Math.cos(t*2.7)*quake+Math.cos(time*.11)*kick);c.drawImage(ground,0,0)
- if(film&&t>=film.frames.length&&!film.kena){film.kena=1;film.damage.forEach((d,i)=>{if(d)kena[i]={id:film.id,at:time}})}
+ if(film&&t>=film.frames.length&&!film.kena){film.kena=1;{let best=Math.max(0,...film.damage.filter((_,i)=>i!==G.turn)),dead=film.end.units.some((u,i)=>!u.hp&&G.units[i].hp);if(!film.tele)fansMood=dead||best>=BIG*heat()?{k:'cheer',at:time}:!best?{k:'facepalm',at:time}:null}film.damage.forEach((d,i)=>{if(d)kena[i]={id:film.id,at:time}})}
  // Galian Pandan: tanah di atas jangkar menggembung dan retak mengikuti jalurnya.
  if(film&&film.id===6)for(let j=Math.max(0,t-40);j<=t&&j<film.frames.length;j++)for(let z of film.frames[j])if(z[6]){let top=z[1];while(top>z[1]-160&&solid(z[0],top))top--;let q=1-(t-j)/40,h=5*q;for(let v=-1;v<2;v++)rect(z[0]+v*5-2,top-h+Math.abs(v)*2,5,h+3,v%2?CORE[G.map][1]:CORE[G.map][0]);if(j%4===0)rect(z[0],top+1,2,7,'#1d1430')}
  drawChunks(time);pillarOf(time)
  G.units.forEach((o,i)=>unit(o,i,time,t));G.units.forEach((o,i)=>{if(!o.hp||film&&film.end.units[i].y>H)return;let p=film&&spotAt(o,i,t)||o,k=film&&t>=film.frames.length?clamp((t-film.frames.length)/32,0,1):0,z=film?film.end.units[i]:o;hpTag(i,p.x+(z.x-p.x)*k,p.y+(z.y-p.y)*k*k,time)})
  if(film){
  let {frames,blasts,id}=film
- for(let j=Math.max(0,t-13);j<t&&j<frames.length;j++)frames[j].forEach(([x,y],n)=>{let old=(t-j)/13,im=efek('bit',id);if(film.tele||!im.ok||j%3)disc(x,y,Math.max(1,3-old*2.5),heroes[id][2]+'90');else{let z=(film.ss?20:15)*(1-old*.55);c.globalAlpha=1-old*.8;sheet(im,4,(j/3+n)%4,32,32,x-z/2+Math.sin(j*5)*5*old,y-z/2+old*9,z,z);c.globalAlpha=1}})
+ let puff=peluru('trail',id),fresh3=!film.tele&&!film.ss&&puff.ok
+ if(fresh3)for(let j=Math.max(0,t-TRAIL);j<t-1&&j<frames.length;j++)if(j%5===0)frames[j].forEach(([x,y,r,s,,,sub])=>{if(sub||id===8&&s)return;let f=(t-j)/TRAIL,z=s?34:54;c.save();c.translate(x,y);if(id===3)c.rotate(r);sheet(puff,8,Math.floor(f*8),96,96,-z/2,-z/2,z,z);c.restore()})
+ if(!fresh3)for(let j=Math.max(0,t-13);j<t&&j<frames.length;j++)frames[j].forEach(([x,y],n)=>{let old=(t-j)/13,im=efek('bit',id);if(film.tele||!im.ok||j%3)disc(x,y,Math.max(1,3-old*2.5),heroes[id][2]+'90');else{let z=(film.ss?20:15)*(1-old*.55);c.globalAlpha=1-old*.8;sheet(im,4,(j/3+n)%4,32,32,x-z/2+Math.sin(j*5)*5*old,y-z/2+old*9,z,z);c.globalAlpha=1}})
  for(let [x,y,r,s,b,dash,sub,pow] of intro()?[]:frames[t]||[]){
  if(b&&t!==lastFrame&&!play('bounce',.3))tone(310,104,.09,'triangle')
  if(sub){if(t!==lastFrame&&t%5===0)tone(95,48,.12,'square',0,.07);for(let j=0;j<7;j++){let a=j*2.4+t*.7;disc(x+Math.cos(a)*(9+j%3*6),y+Math.sin(a)*(9+j%3*6),3+j%2*2,j%2?'#2b1f3d':'#8c5a3c')}let top=y;while(top>y-200&&solid(x,top))top--;for(let j=-2;j<3;j++)rect(x+j*7,top-6+Math.abs(j)*2+t%4,5,5,j%2?'#c98a55':'#8c5a3c')}
  if(pow){disc(x,y,24+3*Math.sin(t*.5),'#ffd54e55');disc(x,y,16,'#fff3b080')}
  if(y<cam.y){label('▲ '+round(cam.y-y),clamp(x,cam.x+30,cam.x+VW-30),cam.y+22,'white');continue}
  if(film.ss&&id===9)r=0 // nampan emas sudah berputar di gambarnya
- c.save();c.translate(x,y);c.rotate(r);if(!film.tele&&Math.cos(r)<0)c.scale(1,-1);let k=(s?.6:1)*(film.ss?[1.6,1.8,2,1.9,1.6,1.5,2.2,2.2,1.5,1.7][id]:1);if(film.tele){c.rotate(-r);if(itemPic(1).ok)c.drawImage(itemPic(1),-20,-20,40,40)}else if(id===8&&s)sheet(efek('bit',8),4,0,32,32,-13,-13,26,26);else if(film.ss&&efek('ssflight',id).ok){k=(s?.75:1)*[.75,.8,.85,.85,.75,.72,1.1,.9,.85,.8][id];sheet(efek('ssflight',id),8,Math.floor(time*.014)%8,192,128,-96*k,-64*k,192*k,128*k)}else sheet(dash&&efek('flight2',0).ok?efek('flight2',0):flight[id],8,Math.floor(time*.014)%8,96,64,-36*k,-24*k,72*k,48*k);c.restore()}
+ c.save();c.translate(x,y);c.rotate(r);if(!film.tele&&Math.cos(r)<0)c.scale(1,-1);let k=(s?.6:1)*(film.ss?[1.6,1.8,2,1.9,1.6,1.5,2.2,2.2,1.5,1.7][id]:1);if(film.tele){c.rotate(-r);if(itemPic(1).ok)c.drawImage(itemPic(1),-20,-20,40,40)}else if(id===8&&s)sheet(efek('bit',8),4,0,32,32,-13,-13,26,26);else if(film.ss&&efek('ssflight',id).ok){k=(s?.75:1)*[.75,.8,.85,.85,.75,.72,1.1,.9,.85,.8][id];sheet(efek('ssflight',id),8,Math.floor(time*.014)%8,192,128,-96*k,-64*k,192*k,128*k)}else if(!film.ss&&peluru('flight3',id).ok){let q=P3SIZE*(s?.65:1)*(dash?1.15:1);if(TEGAK.includes(id)){let left=Math.cos(r)<0;if(left)c.scale(1,-1);c.rotate(-r);if(left)c.scale(-1,1)}sheet(peluru('flight3',id),12,Math.floor(time*.0143)%12,192,128,-96*q,-64*q,192*q,128*q)}else sheet(dash&&efek('flight2',0).ok?efek('flight2',0):flight[id],8,Math.floor(time*.014)%8,96,64,-36*k,-24*k,72*k,48*k);c.restore()}
  // Pandan: tanah terciprat di titik jangkar masuk.
  if(id===6)for(let [at,x,y] of film.dives??=frames.flatMap((q,j)=>q.flatMap((z,n)=>z[6]&&!frames[j-1]?.[n]?.[6]?[[j,z[0],z[1]]]:[]))){let f=(t-at)/26;if(f>=0&&f<1){let top=y;while(top>y-60&&solid(x,top))top--;sheet(efek('dive',6),6,Math.floor(f*6),128,128,x-45,top-79,90,90)}}
+ for(let b of blasts){let im=peluru('hit3',id),q=(t-b.t)/38,s=b.radius*3.7;if(!film.ss&&im.ok&&q>=0&&q<1&&!b.quiet&&!b.thor)sheet(im,10,Math.floor(q*10),256,256,b.x-s/2,b.y-s/2,s,s)}
  for(let b of blasts){let f=(t-b.t)/26;if(f<0||f>=1||b.quiet||b.thor)continue
- let s=b.radius*3.1,big=film.ss&&ssArt('blast',id);if(big?.ok)sheet(big,6,beatAt([35,45,65,60,65,80],f),256,256,b.x-s/2,b.y-s/2,s,s);else if(efek('hit',id).ok)sheet(efek('hit',id),6,beatAt([35,45,65,60,65,80],f),128,128,b.x-s/2,b.y-s/2,s,s);else{if(f<.3)sheet(FX.impact,4,Math.floor(f/.3*4),128,128,b.x-s/2,b.y-s/2,s,s);sheet(FX.blast,4,Math.floor(f*4),128,128,b.x-s/2,b.y-s/2,s,s)}
+ let s=b.radius*3.1,big=film.ss&&ssArt('blast',id);if(!film.ss&&peluru('hit3',id).ok);else if(big?.ok)sheet(big,6,beatAt([35,45,65,60,65,80],f),256,256,b.x-s/2,b.y-s/2,s,s);else if(efek('hit',id).ok)sheet(efek('hit',id),6,beatAt([35,45,65,60,65,80],f),128,128,b.x-s/2,b.y-s/2,s,s);else{if(f<.3)sheet(FX.impact,4,Math.floor(f/.3*4),128,128,b.x-s/2,b.y-s/2,s,s);sheet(FX.blast,4,Math.floor(f*4),128,128,b.x-s/2,b.y-s/2,s,s)}
  c.globalAlpha=1-f;for(let i=0,g=b.push<0?1-f:f,im=efek('bit',id);i<14;i++){let x=b.x+Math.cos(i*41)*g*b.radius*(1.5+i%3*.35),y=b.y+Math.sin(i*41)*g*b.radius*(1.5+i%3*.35)+(b.push<0?0:f*f*24),z=film.ss?18:13;if(im.ok&&i%2)sheet(im,4,(i>>1)%4,32,32,x-z/2,y-z/2,z,z);else rect(x,y,3,3,i%4?heroes[id][2]:'#fffbd7')};c.globalAlpha=1}
  if(t===frames.length&&lastFrame!==t&&film.damage.some(Boolean)){let foe=(d,i)=>i!==G.turn&&d>=BIG*heat()&&!film.ss,dead=film.end.units.some((u,i)=>!u.hp&&G.units[i].hp);if(!(dead?play('ko',.45,film.final?.72:1):film.damage.some(foe)?play('perfect',.38):true))tone(260,90,.2,'square',0,.07)}
  lastFrame=t}
@@ -514,7 +578,7 @@ function draw(time){
  c.restore();if(film?.freeze>time){c.globalAlpha=.4*clamp((film.freeze-time)/130,0,1);rect(0,0,VW,VH,'#fff');c.globalAlpha=1}
  if(film?.final){let q=round(38*clamp((t-film.slow?.[0]||0)/10,0,1));rect(0,0,VW,q,'#0b0612');rect(0,VH-q,VW,q,'#0b0612')}
  if(sudden()&&playing)hell(time);if(!film?.final||t<(film.slow?.[0]??film.frames.length)){minimap();hud();herald(time)}if(now()<omen&&playing)doom(1-(omen-now())/OMEN,time)
- if(look&&!film&&W>VW)label('Klik dua kali buat balik ke pemain',VW/2,VH-14,'#fff',13)
+ if(look&&!film&&W>VW)label('Double-click to return to the player',VW/2,VH-DOCK-52,'#fff',13)
  if(film?.ss&&intro())cutin(film.id,film.d,1-(film.start-now())/INTRO)
  if(film&&t>=film.frames.length+film.hold)settle()
  if($('box').open)demo(time)
@@ -522,10 +586,10 @@ function draw(time){
  music($('box').open||!playing?'lobby':over()&&!film?null:'battle')
  requestAnimationFrame(draw)
 }
-{let f=$('field'),at=e=>{let r=f.getBoundingClientRect(),k=VW/r.width;return [(e.clientX-r.left)*k,(e.clientY-r.top)*k]}
-const go=(x,y)=>{rest=null;look={x:clamp(x,VW/2,W-VW/2),y:clamp(y,VH/2,H-VH/2)}},onMini=([x,y])=>mini&&x>=mini.x&&x<=mini.x+W*mini.k&&y>=mini.y&&y<=mini.y+H*mini.k,jump=([x,y])=>go((x-mini.x)/mini.k,(y-mini.y)/mini.k)
+{let f=$('field'),at=e=>{let r=f.getBoundingClientRect(),k=VH/r.height;return [(e.clientX-r.left)*k,(e.clientY-r.top)*k]}
+const go=(x,y)=>{rest=null;look={x:clamp(x,VW/2,W-VW/2),y:clamp(y,VH/2-60,H-VH/2+DOCK)}},onMini=([x,y])=>mini&&x>=mini.x&&x<=mini.x+W*mini.k&&y>=mini.y&&y<=mini.y+H*mini.k,jump=([x,y])=>go((x-mini.x)/mini.k,(y-mini.y)/mini.k)
 f.onpointerdown=e=>{if(W<=VW||film||e.button)return;let p=at(e);grab={p,x:cam.x+VW/2,y:cam.y+VH/2,mini:onMini(p)};if(grab.mini)jump(p);f.setPointerCapture?.(e.pointerId)}
 f.onpointermove=e=>{if(!grab||film)return;let p=at(e),dx=p[0]-grab.p[0],dy=p[1]-grab.p[1];if(grab.mini)jump(p);else if(grab.on||Math.hypot(dx,dy)>5){grab.on=true;go(grab.x-dx,grab.y-dy)}}
 f.onpointerup=f.onpointercancel=()=>{grab=null}
 f.ondblclick=e=>{if(!onMini(at(e)))focus()}}
-landscape();cards.forEach(x=>x.paint?.());make([0,1,2,3],Math.floor(Math.random()*9999));Promise.all([...pics,...flight].map(im=>im.decode().catch(()=>{}))).then(()=>requestAnimationFrame(draw))
+document.fonts?.load('italic 800 20px "Barlow Condensed"');landscape();cards.forEach(x=>x.paint?.());make([0,1,2,3],Math.floor(Math.random()*9999));Promise.all([...pics,...flight].map(im=>im.decode().catch(()=>{}))).then(()=>requestAnimationFrame(draw))

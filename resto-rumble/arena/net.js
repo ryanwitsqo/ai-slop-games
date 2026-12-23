@@ -2,14 +2,14 @@
 // Pesan dienkripsi pakai kode room. Tiap aksi bernomor (n = giliran, q = urutan aksi).
 // Pemain aktif langsung melihat aksinya, host memvalidasi, lalu state host yang jadi patokan.
 const TURN=30000,GRACE=1500,MAX=MAXP,turnMs=()=>G.units.length>4?20000:TURN,SERVERS=[['wss://public.cloud.shiftr.io','public'],['wss://broker.hivemq.com:8884/mqtt'],['wss://broker.emqx.io:8084/mqtt']]
-const EMOTES=[['😂','wkwk'],['😜','meleset!'],['😱','nyaris!'],['🔥','gaskeun'],['😭','ampun'],['👏','mantap']]
+const EMOTES=[['😂','lol'],['😜','missed!'],['😱','so close!'],['🔥','let’s go'],['😭','mercy'],['👏','nice!']]
 // Nama datang dari pemain lain, jadi hanya huruf, angka, dan sedikit tanda baca yang lolos.
 const clean=s=>String(s??'').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,12)
 const keep=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}}
 let nick=clean(keep('sambal-nama')),kit=[0,3];try{let v=JSON.parse(keep('sambal-item'));if(okItems(v)&&v.length===2)kit=v}catch{}
 const nameOf=i=>room&&room.m.find(x=>x[0]===room.P[i])?.[4]||'P'+(i+1)
 const alphabet='ABCDEFGHJKMNPQRSTUVWXYZ23456789',randomId=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>alphabet[x%alphabet.length]).join('')
-const enc=new TextEncoder,KEY='sambal-arena13:'+(globalThis.location?.pathname||''),now=()=>performance.now(),int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
+const enc=new TextEncoder,KEY='sambal-arena14:'+(globalThis.location?.pathname||''),now=()=>performance.now(),int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
 const statusMsg=s=>$('status').textContent=s
 let due=0,cfg={mode:'ffa',map:-1,big:0,pub:keep('sambal-pub')==='0'?0:1},localIds=[0,1,2,3],localKit=[],who=0,peek=-1,lastMap=-1
 const left=()=>due?Math.max(0,due-now()):turnMs()
@@ -21,7 +21,7 @@ const can=()=>playing&&!film&&now()>=omen&&!over()&&left()>0&&mine()
 const later=(a,b)=>a.n-b.n||a.q-b.q
 function turnStart(){let first=G.n===sdAt(G)&&!over();due=room||due?now()+turnMs()+(first?OMEN:0):0
  if(first){omen=now()+OMEN;laugh();setTimeout(sync,OMEN+30)}
- if(sudden()&&!over()){pop(G.turn,'🔥 kebakar −'+burnNow());kena[G.turn]={id:1,at:performance.now()+(first?OMEN:0)}}}
+ if(sudden()&&!over()){pop(G.turn,'🔥 burning −'+burnNow());kena[G.turn]={id:1,at:performance.now()+(first?OMEN:0)}}}
 function touch(){if(!room&&!due)due=now()+turnMs()}
 
 // ---- Jalannya permainan
@@ -58,7 +58,7 @@ function act(cmd){
  shots[G.turn]=[G.seed,aim(u)];let f=simulate(u),before=copy(G);resolve(f);f.end=G;G=before;terrain();f.count={};stage(f);film=f;focus();grab=null;lastFrame=-1;f.start=now()+(f.ss?INTRO:0);f.ss?power1():0;setTimeout(()=>sfx(u.id),f.ss?INTRO:0)
  }else if(k==='flip')u.d*=-1
  else if(k==='ss'||k[0]==='i'){let i=G.turn;useKit(u,k);pop(i,k==='ss'?(u.arm?'★ SS ready!':'SS off'):k==='i3'?'💊 +'+HEAL:ITEMS[+k[1]][0]+' '+ITEMS[+k[1]][1]);chime()}
- else{let i=G.turn,x=u.x;move(k==='left'?-1:1);if(G.n!==n)turnStart();else if(u.x===x&&u.move>1&&!(pops[i]?.until>now()))pop(i,'🧱 mentok!')}
+ else{let i=G.turn,x=u.x;move(k==='left'?-1:1);if(G.n!==n)turnStart();else if(u.x===x&&u.move>1&&!(pops[i]?.until>now()))pop(i,'🧱 blocked!')}
  sync()
 }
 function valid(cmd){
@@ -87,7 +87,7 @@ function readyCheck(R){if(!R.host||playing)return
 function setReady(R,id,v){let e=R.m.find(x=>x[0]===id);if(e&&!playing){e[2]=v?1:0;readyCheck(R);beat(R);sync()}}
 function toLobby(){let R=room;playing=false;film=null;due=0;R.go=0;R.log=[];R.inbox=[];R.pend=null
  if(R.host){for(let e of R.m)e[2]=0;R.m=R.m.filter(([id])=>here(R,id));beat(R)}
- statusMsg('Klik karakter buat langsung ready.');sync();if(!$('result').open)popup(true)} // yang masih baca skor tidak ditarik paksa
+ statusMsg('Click a character to ready up.');sync();if(!$('result').open)popup(true)} // yang masih baca skor tidak ditarik paksa
 $('again').onclick=()=>{$('result').close();if(!room)begin();else if(!playing)popup(true);else if(room.host)toLobby();else tx({k:'again',g:room.g})}
 $('result').onclose=()=>{chatPlace();if(room&&!playing&&!$('box').open)popup(true)}
 // Jumlah menang per room disimpan di kursi (m[6]). Hanya host yang menambah, sekali per ronde.
@@ -107,7 +107,7 @@ const stars=i=>'★'.repeat(STAR[i])+'<span class=dim>'+'★'.repeat(3-STAR[i])+
 const SEAT=['#ffd86b','#6fb2ff','#ff7a6b','#8df58d','#d3a3ff','#ff9fd0'],AVG=STAT.map((_,k)=>STATS.reduce((a,h)=>a+Math.abs(h[k]),0)/(STATS.length||1))
 function lobby(){
  let net=!$('network').hidden,R=room,list=net?(R?R.m:[]):locals(),C=net&&R?R.cfg:cfg,team=C.mode==='team'
- $('entry').hidden=!!R;$('online').textContent=R?'Lobby':'Play Online';$('nickBox').hidden=!!R&&playing;$('leave').hidden=!net||!R;$('roomBox').hidden=!net||!R;$('code').textContent=R?R.code:'';$('pub').hidden=!R?.host;$('pub').textContent=C.pub===0?'🔒 Private':'🌐 Public';$('pub').title=C.pub===0?'Cuma bisa masuk lewat kode atau undangan':'Kelihatan di daftar Open Rooms';hallList()
+ $('entry').hidden=!!R;$('online').textContent=R?'Lobby':'Play Online';$('nickBox').hidden=!!R&&playing;$('leave').hidden=!net||!R;$('roomBox').hidden=!net||!R;$('code').textContent=R?R.code:'';$('pub').hidden=!R?.host;$('pub').textContent=C.pub===0?'🔒 Private':'🌐 Public';$('pub').title=C.pub===0?'Join by code or invite only':'Shown in Open Rooms';hallList()
  let off=list.map(([id])=>net&&(R.host?!here(R,id):R.off.includes(id))),own=net?R&&list.find(x=>x[0]===R.id):list[who]
  let boss=!net||R?.host,lock=net&&playing,many=crowd(list.length),big=C.big||many,blank=net&&!R
  for(let id of ['stage','list','foot','sum'])$(id).hidden=blank
@@ -118,17 +118,17 @@ function lobby(){
  put('rules',btn('mode-ffa',!team,!boss||lock,'Free for All')+btn('mode-team',team,!boss||lock,'Team Battle')+'<span class=gap></span>'+btn('big-0',!big,!boss||lock||many,'Normal Map')+btn('big-1',big,!boss||lock,'Big Map'))
  if(put('maps',btn('map--1',C.map<0,!boss||lock,'<img src="'+url('ui/random-map.png')+'" alt="">Random','card')+MAPS.map((m,i)=>btn('map-'+i,C.map===i,!boss||lock,'<span class=shot></span>'+m.name,'card')).join('')))
  $('maps').querySelectorAll?.('.shot').forEach((el,i)=>el.append(cards[i]))
- $('brief').textContent=C.map<0?'Map-nya diundi pas mulai.':MAPS[C.map].brief
+ $('brief').textContent=C.map<0?'The map is picked when the match starts.':MAPS[C.map].brief
  let row=(e,i)=>{let [id,h,ready]=e,me=net?id===R.id:i===who,t=net&&talk[id],tag=net?'div':'button'
- return '<'+tag+(net?'':' type=button data-k="who-'+i+'"')+' class="seat'+(me?' me':'')+'" style="--c:'+SEAT[i]+'"><strong>'+(net&&esc(e[4])||'P'+(i+1))+(net&&me?' (kamu)':'')+(net&&i===0?' 👑':'')+(net&&e[6]?' 🏆'+e[6]:'')+'</strong><img src="'+url(h<0?'ui/random-hero.png':'heroes/'+h*3+'.png')+'" alt="'+(h<0?'Random':heroes[h][0])+'"><span class="tag'+(ready?' ok':'')+'">'+(!net?(me?'Choosing…':''):playing?'':off[i]?'Disconnected':ready?'✔ Ready':'Choosing…')+'</span>'+(net&&R.host&&!me&&!lock?btn('kick-'+esc(id),false,false,'✕','kick').replace('type=button','type=button title="Kick" aria-label="Kick '+(esc(e[4])||'P'+(i+1))+'"'):'')+(t?.until>now()?'<span class=say>'+stick(t.e)+esc(t.txt)+'</span>':'')+'</'+tag+'>'}
+ return '<'+tag+(net?'':' type=button data-k="who-'+i+'"')+' class="seat'+(me?' me':'')+'" style="--c:'+SEAT[i]+'"><strong>'+(net&&esc(e[4])||'P'+(i+1))+(net&&me?' (you)':'')+(net&&i===0?' 👑':'')+(net&&e[6]?' 🏆'+e[6]:'')+'</strong><img src="'+url(h<0?'ui/random-hero.png':'heroes/'+h*3+'.png')+'" alt="'+(h<0?'Random':heroes[h][0])+'"><span class="tag'+(ready?' ok':'')+'">'+(!net?(me?'Choosing…':''):playing?'':off[i]?'Disconnected':ready?'✔ Ready':'Choosing…')+'</span>'+(net&&R.host&&!me&&!lock?btn('kick-'+esc(id),false,false,'✕','kick').replace('type=button','type=button title="Kick" aria-label="Kick '+(esc(e[4])||'P'+(i+1))+'"'):'')+(t?.until>now()?'<span class=say>'+stick(t.e)+esc(t.txt)+'</span>':'')+'</'+tag+'>'}
  let empty=n=>net&&!lock?'<div class="seat no">Empty slot</div>'.repeat(Math.max(0,n)):''
  put('list',team?[0,1].map(t=>{let n=list.filter(x=>x[3]===t).length;return '<div class="side t'+t+'"><header><strong>Team '+TEAM[t]+'</strong>'+(net&&own&&own[3]!==t?btn('team-'+t,false,lock||n>=MAX/2,'Join'):'')+'</header>'+list.map((e,i)=>e[3]===t?row(e,i):'').join('')+empty(MAX/2-n)+'</div>'}).join(''):list.map(row).join('')+empty(MAX-list.length))
  $('list').className=team?'teams':''
  let fixed=!own||lock,mineHero=own?own[1]:-1,view=peek>=0?peek:mineHero,n=heroes.length+1
  $('heroes').style.setProperty?.('--n',Math.ceil(n/2))
- put('heroes',[...heroes.keys(),-1].map(i=>{let used=net&&own&&clash(list,own,i);return btn('hero-'+i,mineHero===i,fixed||used,face(i)+'<small>'+(i<0?'Random':heroes[i][0]+'<span class=star>'+stars(i)+'</span>')+'</small>'+(used?'<span class=sr>sudah dipilih</span>':''),'pilot'+(used?' used':''))}).join(''))
+ put('heroes',[...heroes.keys(),-1].map(i=>{let used=net&&own&&clash(list,own,i);return btn('hero-'+i,mineHero===i,fixed||used,face(i)+'<small>'+(i<0?'Random':heroes[i][0]+'<span class=star>'+stars(i)+'</span>')+'</small>'+(used?'<span class=sr>already picked</span>':''),'pilot'+(used?' used':''))}).join(''))
  let h=heroes[view],done=net&&own?.[2]&&view===mineHero
- put('about','<div id=art class="'+(h?'':'any ')+(done?'done':'')+'" style="--c:'+(h?h[2]:'#8f84ad')+'"><span style="background-image:url(\''+url(h?'ss/cutin-'+view+'.webp':'ui/random-hero.png')+'\')"></span>'+(h?'<canvas id=demo data-id='+view+' width=240 height=126 aria-label="Preview tembakan"></canvas>':'')+(done?'<em>READY!</em>':'')+'</div><div id=desc style="--c:'+(h?h[2]:'#cfc6e8')+'"><h3>'+(h?h[0]+' · '+h[1]+' <span class=star title="Kesulitan" aria-label="Kesulitan '+STAR[view]+' dari 3">'+stars(view)+'</span>':'Random')+'</h3><p>'+(h?h[3]:'Karakternya diundi pas mulai. Nggak bakal kembar sama '+(team?'teman setim.':'pemain lain.'))+'</p>'+(h?'<p class=perf>PERFECT: '+PERFECT[view]+'</p><p class=ssline>ULTIMATE '+SS[view][0]+': '+SS[view][1]+'</p>':'')+'<div id=stat>'+STAT.map((t,k)=>{let raw=h&&STATS[view]?.[k],v=Math.abs(raw);return '<span title="'+(raw<0?'Kekuatan menarik lawan':t[3])+'">'+(raw<0?'Pull':t[0])+'</span><i><s style="width:'+(h?Math.min(100,v/t[1]*100):0)+'%"></s><u style="left:'+AVG[k]/t[1]*100+'%"></u></i><span>'+(h?v+t[2]:'?')+'</span>'}).join('')+'</div></div>')
+ put('about','<div id=art class="'+(h?'':'any ')+(done?'done':'')+'" style="--c:'+(h?h[2]:'#8f84ad')+'"><span style="background-image:url(\''+url(h?'ss/cutin-'+view+'.webp':'ui/random-hero.png')+'\')"></span>'+(h?'<canvas id=demo data-id='+view+' width=240 height=126 aria-label="Shot preview"></canvas>':'')+(done?'<em>READY!</em>':'')+'</div><div id=desc style="--c:'+(h?h[2]:'#cfc6e8')+'"><h3>'+(h?h[0]+' · '+h[1]+' <span class=star title="Difficulty" aria-label="Difficulty '+STAR[view]+' of 3">'+stars(view)+'</span>':'Random')+'</h3><p>'+(h?h[3]:'Picked when the match starts. Never the same as '+(team?'a teammate.':'another player.'))+'</p>'+(h?'<p class=perf>PERFECT: '+PERFECT[view]+'</p><p class=ssline>ULTIMATE '+SS[view][0]+': '+SS[view][1]+'</p>':'')+'<div id=stat>'+STAT.map((t,k)=>{let raw=h&&STATS[view]?.[k],v=Math.abs(raw);return '<span title="'+(raw<0?'How hard it pulls enemies':t[3])+'">'+(raw<0?'Pull':t[0])+'</span><i><s style="width:'+(h?Math.min(100,v/t[1]*100):0)+'%"></s><u style="left:'+AVG[k]/t[1]*100+'%"></u></i><span>'+(h?v+t[2]:'?')+'</span>'}).join('')+'</div></div>')
  let bag=own?own[5]:[];put('items','<p>Items '+bag.length+'/2</p>'+ITEMS.map((t,i)=>btn('item-'+i,bag.includes(i),fixed,itemTag(i)+'<strong>'+t[1]+'</strong><small>'+t[2]+'</small>')).join(''))
  $('count').value=localIds.length;for(let o of $('count').options)o.disabled=team&&+o.value%2===1
  let live=list.filter((x,i)=>!off[i]),m=live.length,ok=live.filter(x=>x[2]).length,sec=R?.go?Math.max(1,Math.ceil((R.go-now())/1000)):0
@@ -137,7 +137,7 @@ function lobby(){
  $('play').textContent=!net?'START':playing?'Back to Lobby':own?.[2]?'CANCEL':'READY';$('play').className=net&&!playing&&own?.[2]?'on':'hot'
  $('start').hidden=!net||!R?.host||playing;$('start').disabled=!R?.host||!allReady(R,R.id);$('start').textContent=sec?'START ('+sec+')':'START'
  $('holdGo').hidden=!net||!R?.host||playing||!(R.go||R.hold);$('holdGo').textContent=R?.hold?'Resume':'Hold'
- $('help').textContent=!net?'Pilih pemain di bawah, lalu klik karakternya. Main gantian di satu layar.':!R?'':playing?'Pertandingan masih jalan.':sec?'Mulai dalam '+sec+' detik. Masih bisa ganti karakter.':R.hold?(R.host?'Hitungan ditahan. Tekan START kapan aja.':'Host lagi nahan hitungan.'):m<2?'Belum ada teman. Kirim undangannya dulu.':!fair(live)?'Jumlah pemain Team Red dan Team Blue harus sama.':!own?.[2]?'Klik karakter buat langsung ready. ('+ok+'/'+m+')':ok+'/'+m+' ready. '+(R.host?'START nyala setelah semua teman ready.':'Tinggal tunggu yang lain.')
+ $('help').textContent=!net?'Pick a player below, then click a character. Take turns on one screen.':!R?'':playing?'Match in progress.':sec?'Starting in '+sec+'. You can still switch characters.':R.hold?(R.host?'Countdown on hold. Press START any time.':'The host paused the countdown.'):m<2?'Nobody here yet. Send the invite first.':!fair(live)?'Team Red and Team Blue need the same number of players.':!own?.[2]?'Click a character to ready up. ('+ok+'/'+m+')':ok+'/'+m+' ready. '+(R.host?'START unlocks when everyone is ready.':'Waiting for the others.')
  cursors()
 }
 // Kursor tiap pemain di atas kartu karakter. Putus-putus = sedang melihat, garis = dipilih, ganda = siap.
@@ -191,7 +191,7 @@ let talk={}
 function bubble(id,txt,e){talk[id]={txt,e,until:now()+3500};if($('box').open)lobby();if($('result').open){ending();setTimeout(()=>{if($('result').open)ending()},3550)}}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 function say(){let v=tidy($('chatText').value);if(!v||!room||now()-lastChat<600)return
- if(!connected(room))return statusMsg('Belum nyambung, chat belum terkirim.')
+ if(!connected(room))return statusMsg('Not connected yet. Message not sent.')
  lastChat=now();$('chatText').value='';addChat(room.id,v);tx({k:'chat',v})}
 $('chatSend').onclick=say
 $('chatText').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();say()}else if(e.key==='Escape'){e.preventDefault();$('chatText').blur()}}
@@ -226,10 +226,10 @@ async function openNet(code,host,old){
  let R=room={was,gone,sid:Date.now(),fresh:!old,code,host,id:old?.id||randomId(12),m:old?.m||[],P:old?.P||[],g:old?.g||0,won:old?.won,cfg:old?.cfg||{...cfg},off:[],go:0,hold:0,cur:{},ban:new Set,net:{},seen:{},dup:new Set,inbox:[],log:[],pend:null,ahead:0,ticks:0,heard:-1e9,born:now(),last:now()}
  if(host&&!R.m.length)R.m=[[R.id,0,0,0,nick,kit,0]];for(let [id] of R.m)R.seen[id]=now()
  playing=!!(old?.g&&old.playing);if(playing){G=old.G;film=null;terrain();due=now()+turnMs()}
- statusMsg('Menyambung ke server…');sync();if(!playing)popup(true)
+ statusMsg('Connecting…');sync();if(!playing)popup(true)
  let dig=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)))
- try{R.key=await crypto.subtle.importKey('raw',await dig('sambal-arena13-key:'+code),'AES-GCM',false,['encrypt','decrypt']);R.topic='sambal-arena/'+Array.from((await dig('sambal-arena13-topic:'+code)).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('')}
- catch{leaveRoom();popup(true);return statusMsg('Browser ini nggak didukung. Coba buka lewat link https.')}
+ try{R.key=await crypto.subtle.importKey('raw',await dig('sambal-arena14-key:'+code),'AES-GCM',false,['encrypt','decrypt']);R.topic='sambal-arena/'+Array.from((await dig('sambal-arena14-topic:'+code)).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('')}
+ catch{leaveRoom();popup(true);return statusMsg('This browser is not supported. Try the https link.')}
  if(R!==room)return
  for(let s of SERVERS)dial(R,s);R.timer=setInterval(()=>tick(R),1000)
 }
@@ -250,7 +250,7 @@ function dial(R,srv){
  if(len>60000)return ws.close();if(buf.length<i+len)return
  let type=buf[0]>>4,body=buf.slice(i,i+len);buf=buf.slice(i+len)
  if(type===2){if(body[1])return ws.close();ws.send(packet(0x82,[0,1],str(R.topic),[0]));x.ping=()=>{if(ws.readyState===1)ws.send(Uint8Array.of(0xC0,0));x.wait=1};ping=setInterval(()=>x.wait?x.end():x.ping(),20000)}
- else if(type===9){x.up=true;if(R===hall)hallList();if(R===room){hello(R);if(!playing)statusMsg(R.host?'Room siap. Ajak teman lewat Copy Invite.':R.heard<0?'Mencari room…':'Tersambung.');sync()}}
+ else if(type===9){x.up=true;if(R===hall)hallList();if(R===room){hello(R);statusMsg(playing?'Connected.':R.host?'Room ready. Use Copy Invite to bring friends.':R.heard<0?'Looking for the room…':'Connected.');sync()}}
  else if(type===3)(R===hall?hear:rx)(R,body.slice(2+body[0]*256+body[1]))}}
  // Koneksi mati tidak selalu memberi kabar (HP terkunci, ganti wifi). Ping tanpa balasan berarti sambung ulang.
  x.end=()=>{if(done)return;done=1;ws.onmessage=null;clearInterval(ping);clearTimeout(slow);x.up=false;try{ws.close()}catch{}if(live(R)){if(R===room)sync();setTimeout(()=>dial(R,srv),x.fast?100:3000+Math.random()*3000)}};ws.onclose=x.end
@@ -265,7 +265,7 @@ async function tx(msg){let R=room;if(!R?.key)return
 // ---- Daftar room. Host Public mengumumkan room-nya tiap 3 detik di satu topik bersama, yang sedang di menu mendengarkan.
 // Isi pesan datang dari siapa saja, jadi semuanya diperiksa. Kunci topiknya ada di kode ini, jadi anggap daftar ini terbuka untuk umum.
 let hall=null,rooms=new Map,sign
-const hallKey=()=>sign??=(async()=>{let dig=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)));return {key:await crypto.subtle.importKey('raw',await dig('sambal-arena13-hall-key'),'AES-GCM',false,['encrypt','decrypt']),topic:'sambal-arena/'+Array.from((await dig('sambal-arena13-hall')).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('')}})()
+const hallKey=()=>sign??=(async()=>{let dig=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)));return {key:await crypto.subtle.importKey('raw',await dig('sambal-arena14-hall-key'),'AES-GCM',false,['encrypt','decrypt']),topic:'sambal-arena/'+Array.from((await dig('sambal-arena14-hall')).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('')}})()
 async function shout(R,gone){
  if(!R?.host||!gone&&R.cfg.pub===0)return
  let on=R.m.filter(([id])=>here(R,id)).length,msg={c:R.code,t:Date.now(),gone:gone?1:0,h:nick,n:on,mode:R.cfg.mode,map:R.cfg.map,big:R.cfg.big||crowd(on)?1:0,play:playing?1:0}
@@ -281,7 +281,7 @@ function listed(m){
 function hallList(){
  for(let [c,r] of rooms)if(now()-r.at>11000)rooms.delete(c)
  let open=[...rooms.values()].filter(r=>!r.gone&&r.n).sort((a,b)=>a.play-b.play||(a.n>=MAX)-(b.n>=MAX)||(a.c<b.c?-1:1))
- put('roomList',open.map(r=>'<div class=open><strong>'+(esc(r.h)||'Tanpa nama')+'</strong><span>'+r.n+'/'+MAX+' · '+(r.mode==='team'?'Team Battle':'Free for All')+' · '+(r.map<0?'Random Map':MAPS[r.map].name)+(r.big?' · Big':'')+'</span>'+(r.play?'<em>In game</em>':'')+btn('open-'+r.c,false,r.n>=MAX,r.n>=MAX?'Full':'Join')+'</div>').join('')||'<p>'+(hall&&upNow(hall)&&now()-hall.born>6000?'Belum ada room yang kebuka. Bikin satu, nanti muncul di sini.':'Mencari room…')+'</p>')}
+ put('roomList',open.map(r=>'<div class=open><strong>'+(esc(r.h)||'No name')+'</strong><span>'+r.n+'/'+MAX+' · '+(r.mode==='team'?'Team Battle':'Free for All')+' · '+(r.map<0?'Random Map':MAPS[r.map].name)+(r.big?' · Big':'')+'</span>'+(r.play?'<em>In game</em>':'')+btn('open-'+r.c,false,r.n>=MAX,r.n>=MAX?'Full':'Join')+'</div>').join('')||'<p>'+(hall&&upNow(hall)&&now()-hall.born>6000?'No open rooms yet. Create one and it shows up here.':'Looking for rooms…')+'</p>')}
 // Dengarkan hanya saat menu online terbuka dan belum masuk room.
 function roam(){let want=!room&&!!$('box').open&&!$('network').hidden&&!document.hidden
  if(want&&!hall){let L=hall={net:{},born:now()};hallKey().then(k=>{if(L!==hall)return;Object.assign(L,k);for(let s of SERVERS)dial(L,s)},()=>{})}
@@ -289,7 +289,7 @@ function roam(){let want=!room&&!!$('box').open&&!$('network').hidden&&!document
  if(hall)hallList()}
 async function rx(R,b){let m;try{m=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},R.key,b.slice(12))))}catch{return}
  // Room yang sama dibuka lagi di tab lain: tab terbaru yang lanjut, tab ini berhenti.
- if(R===room&&m?.f===R.id&&m.s>R.sid){leaveRoom(true);popup(true);return statusMsg('Room ini udah kebuka di tab lain.')}
+ if(R===room&&m?.f===R.id&&m.s>R.sid){leaveRoom(true);popup(true);return statusMsg('This room is already open in another tab.')}
  if(R!==room||!m||m.f===R.id||typeof m.f!=='string'||typeof m.i!=='string'||R.dup.has(m.i))return
  R.dup.add(m.i);if(R.dup.size>400)R.dup.delete(R.dup.values().next().value);incoming(R,m)}
 function hello(R){R.host?beat(R):tx({k:'hi',name:nick,items:kit,...(R.was&&seat()<0?{was:R.was,gone:R.gone}:{}),g:R.g,n:G.n,q:G.q,film:!!film})}
@@ -330,7 +330,7 @@ function incoming(R,m){
  }else if(m.k==='beat'){
  if(!okIds(m.P)||!okIds(m.off)||!Array.isArray(m.m)||m.m.length>MAX||!m.m.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&int(x[1],-1,heroes.length-1)&&int(x[2],0,1)&&int(x[3],0,1)&&okItems(x[5])&&int(x[6],0,1e4))||!okCfg(m.cfg))return
  let first=R.heard<0;R.boss=m.f;R.heard=now();R.m=m.m.map(x=>[x[0],x[1],x[2],x[3],clean(x[4]),x[5],x[6]]);R.cfg={mode:m.cfg.mode,map:m.cfg.map,big:m.cfg.big};R.off=m.off;R.hold=m.hold?1:0;if(playing&&m.g===R.g&&m.P.length===G.units.length)R.P=m.P;R.go=int(m.go,1,WAIT)?now()+m.go:0
- if(first)statusMsg(m.g&&!playing?'Pertandingan masih jalan. Kamu main di ronde berikutnya.':'')
+ if(first)statusMsg(m.g&&!playing?'Match in progress. You join next round.':'')
  if(!m.m.some(x=>x[0]===R.id)||m.g!==R.g)hello(R)
   else if(playing&&m.play===false)return film?sync():toLobby()
  else if(playing&&!film){
@@ -338,9 +338,9 @@ function incoming(R,m){
  if(!m.film&&later(m,G)<0){for(let cmd of R.log)if(cmd[0]===m.n&&cmd[1]>=m.q)tx({k:'act',g:R.g,cmd});if(++R.ahead>=3){R.force=true;tx({k:'hi',g:R.g,n:G.n,q:G.q,force:true})}}else R.ahead=0}
  sync();return drain()
  }else if(m.k==='state'){if(R.boss&&m.f!==R.boss)return;R.heard=now();return adopt(R,m)}
- else if(m.k==='full'&&m.to===R.id){leaveRoom();popup(true);return statusMsg('Room penuh. Maksimal '+MAX+' orang.')}
- else if(m.k==='kick'&&m.to===R.id&&m.f===R.boss){leaveRoom();popup(true);return statusMsg('Kamu dikeluarkan host. Mau balik? Masukkan kode room lagi.')}
- else if(m.k==='bye'&&m.f===R.boss){R.heard=-1;statusMsg('Host keluar. Tunggu dia balik, atau bikin room baru.');sync();return popup(true)}
+ else if(m.k==='full'&&m.to===R.id){leaveRoom();popup(true);return statusMsg('Room is full. The limit is '+MAX+' players.')}
+ else if(m.k==='kick'&&m.to===R.id&&m.f===R.boss){leaveRoom();popup(true);return statusMsg('The host removed you. To come back, enter the room code again.')}
+ else if(m.k==='bye'&&m.f===R.boss){R.heard=-1;statusMsg('The host left. Wait for them, or create a new room.');sync();return popup(true)}
  if(m.k==='chat'){let v=tidy(m.v);if(v&&R.m.some(x=>x[0]===m.f)&&!(now()-chatAt[m.f]<300)){chatAt[m.f]=now();addChat(m.f,v)}return}
  if(m.k==='cur'){if(!playing&&int(m.h,-1,heroes.length-1)){R.cur[m.f]=m.h;if($('box').open)cursors()}return}
  if(m.k==='emo'&&int(m.e,0,EMOTES.length-1)){let i=R.P.indexOf(m.f);if((!playing||i>=0)&&!(now()-emoAt[m.f]<800)){emoAt[m.f]=now();bubble(m.f,EMOTES[m.e][1],m.e);if(playing)pop(i,EMOTES[m.e][1],m.e)}return}
@@ -361,10 +361,10 @@ function tick(R){if(R!==room)return
  // Pemilik room membuka link-nya lagi dan tidak ada host yang menjawab: lanjutkan sebagai host.
  if(!R.host&&R.fresh&&R.heard<0&&upNow(R)&&now()-R.born>9000){let h=store(':host');if(h?.code===R.code){leaveRoom(true);return openNet(R.code,true,h)}}
  if(++R.ticks%4===0||!R.host&&R.heard<0&&R.ticks%2===0){hello(R);sync()}
- if(!upNow(R)&&now()-R.born>10000)statusMsg('Server belum nyambung, lagi dicoba lagi…')
- else if(!R.host&&R.heard<-1&&now()-R.born>10000)statusMsg('Room '+R.code+' belum ketemu. Cek kodenya, dan pastikan game host masih kebuka.')}
+ if(!upNow(R)&&now()-R.born>10000)statusMsg('Still connecting, trying again…')
+ else if(!R.host&&R.heard<-1&&now()-R.born>10000)statusMsg('Room '+R.code+' not found. Check the code and make sure the host still has the game open.')}
 // Penjaga waktu. Tetap jalan walau tab tersembunyi dan animasi berhenti.
-function clock(){let run=due&&playing&&!film&&!over(),s=Math.ceil(left()/1000);$('clock').textContent=run?s+' detik':'';$('clock').className=run&&s<=5?'hurry':''}
+function clock(){let run=due&&playing&&!film&&!over(),s=Math.ceil(left()/1000);$('clock').textContent=run?s:'';$('clock').className=run&&s<=5?'hurry':''}
 function watch(){
  roam()
  if(room&&!playing){readyCheck(room);if(room&&!playing&&$('box').open){sendCur();lobby()}}
@@ -379,12 +379,12 @@ let saved;try{saved=JSON.parse(sessionStorage.getItem(KEY))}catch{}
 setInterval(watch,250);sync()
 
 $('create').onclick=()=>openNet(randomId(6),true)
-$('join').onclick=()=>{let v=$('joinCode').value.trim().toUpperCase();if(/^[A-Z2-9]{6}$/.test(v))enter(v);else statusMsg('Kode room harus 6 karakter.')}
+$('join').onclick=()=>{let v=$('joinCode').value.trim().toUpperCase();if(/^[A-Z2-9]{6}$/.test(v))enter(v);else statusMsg('Room codes have 6 characters.')}
 $('joinCode').onkeydown=e=>{if(e.key==='Enter')$('join').click()}
 const invite=()=>/^https?:/.test(location.protocol)?location.href.split('#')[0]+'#'+room.code:room.code
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite());statusMsg('Undangan tersalin. Tinggal kirim ke teman.')}catch{statusMsg('Nggak bisa menyalin. Kirim kode '+room.code+' ke teman.')}}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite());statusMsg('Invite copied. Send it to your friends.')}catch{statusMsg('Could not copy. Send your friends the code '+room.code+'.')}}
 {let h=(globalThis.location?.hash||'').slice(1).toUpperCase(),ok=/^[A-Z2-9]{6}$/.test(h)
  if(saved?.code&&(!ok||saved.code===h))openNet(saved.code,saved.host,saved)
  else if(ok&&[store(':host'),store(':tamu')].some(r=>r?.code===h&&!r.left))enter(h)
- else if(ok){$('joinCode').value=h;popup(true);statusMsg('Diundang ke room '+h+'. Isi nama, lalu tekan Join.')}
+ else if(ok){$('joinCode').value=h;popup(true);statusMsg('You are invited to room '+h+'. Enter your name, then press Join.')}
  else popup(true)}

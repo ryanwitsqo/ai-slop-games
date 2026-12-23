@@ -1,6 +1,8 @@
 'use strict'
 // Aturan permainan. Semua yang acak berasal dari G.seed supaya hasilnya sama di semua pemain.
-const VW=960,VH=500,FUEL=70,MAXP=6,HPMAX=1000,HEAL=200
+// VW ikut bentuk layar (view.js), tidak dipakai di aturan.
+let VW=960
+const VH=500,FUEL=70,MAXP=6,HPMAX=1000,HEAL=200
 // Angka damage di senjata dan ultimate ditulis dalam satuan kecil, lalu dikali SKALA saat meledak. BIG = batas PERFECT.
 const SKALA=5,BIG=300
 // Ukuran arena: 0 normal, 1 besar. base/fx/fy/fw/fh/lift = pengali susunan pijakan, v = kecepatan peluru, dist = pengali jarak bonus.
@@ -11,38 +13,38 @@ const SIZES=[
 let W=1600,H=800
 // nama, senjata, warna, penjelasan, kelebihan, kekurangan. Pemain cuma mengatur sudut dan tenaga, sifat senjata selalu tetap.
 const heroes=[
- ['Oyen','Sarden Terkam','#62efde','Naik dulu, lalu menerkam miring ke bawah. Atur di mana dia mulai menerkam.','Terkamannya cepat, nggak kena angin','Gampang mentok pijakan di atas'],
- ['Bebek Cabe','Sambal Pecah','#ff987b','Pecah jadi tiga cabai. Lawan arah angin bikin rapat, searah angin bikin menyebar.','Damage besar kalau tiga-tiganya kena','Gampang kebawa angin'],
- ['Kapi','Kelapa Sedot','#c2ed72','Ledakannya menyedot semua orang di dekatnya ke tengah lubang.','Menarik lawan ke lubang atau tepi','Peluru berat, kamu juga bisa kesedot'],
- ['Bubu','Bass Dorr','#d3a3ff','Terbang bergelombang dan mendorong jauh. Dorong lawan sampai jatuh dari pijakan.','Dorongan paling kuat','Jalurnya naik turun, susah dibidik'],
- ['Mochi','Wortel Loncat','#8fe9ff','Melompat tiga kali, makin lama makin sakit. Searah angin lompatannya panjang, lawan arah jadi pendek.','Damage naik tiap lompatan','Kena langsung, damage-nya kecil'],
- ['Kodok Volt','Setrum Langit','#ffd54e','Melaju lurus, lalu petir menyambar tegak ke bawah. Power menentukan jaraknya.','Menyambar dari atas, nyaris bebas angin','Salah hitung tenaga berarti meleset total'],
- ['Pandan','Jangkar Selam','#9fb4ff','Jangkarnya menyelam ke tanah, lalu menyembul di depannya. Jatuhkan sebelum lawan.','Menyerang dari bawah, tembus bukit','Kena langsung, damage-nya lebih kecil'],
- ['Lulu','Gelembung Usil','#ff9fd0','Gelembung melayang, lalu jatuh dan pecah lebar. Makin tinggi, makin jauh terbawa angin.','Satu ledakan paling lebar','Damage ringan, gampang tertiup angin'],
- ['Olin','Bon Beruntun','#ffa04d','Menjatuhkan lima bon di sepanjang jalurnya. Bon jatuh miring mengikuti angin.','Bisa kena beberapa lawan sekaligus','Damage tiap bon kecil'],
- ['Kang Uru','Nampan Balik','#4fd6a0','Nampan bumerang. Lawan arah angin bikin dia balik tajam, searah angin bikin dia terbawa. Dekat dan datar, angin nggak ngefek.','Bisa menyambar dari belakang','Paling susah dihitung']
+ ['Oyen','Sarden Terkam','#62efde','Climbs first, then pounces down at a slant. Pick where the pounce starts.','Fast pounce that ignores wind','Gets blocked by platforms overhead'],
+ ['Bebek Cabe','Sambal Pecah','#ff987b','Splits into three chilies. Headwind keeps them tight, tailwind spreads them out.','Huge damage when all three land','Drifts easily in the wind'],
+ ['Kapi','Kelapa Sedot','#c2ed72','The blast sucks everyone nearby into the middle of the crater.','Drags enemies into holes or off edges','Heavy shot, and it can pull you in too'],
+ ['Bubu','Bass Dorr','#d3a3ff','Flies in waves and hits with a big shove. Push enemies off their platform.','Strongest knockback','Wavy path is hard to aim'],
+ ['Mochi','Wortel Loncat','#8fe9ff','Bounces three times and hurts more each time. Tailwind makes long hops, headwind short ones.','Damage grows with every bounce','Weak on a direct hit'],
+ ['Kodok Volt','Setrum Langit','#ffd54e','Flies straight, then lightning strikes straight down. Power sets the distance.','Strikes from above, barely feels wind','Misjudge the power and you miss completely'],
+ ['Pandan','Jangkar Selam','#9fb4ff','The anchor dives into the ground and bursts up further ahead. Land it short of the enemy.','Attacks from below, goes through hills','Less damage on a direct hit'],
+ ['Lulu','Gelembung Usil','#ff9fd0','A bubble floats up, falls and pops wide. The higher it goes, the further wind carries it.','Widest single blast','Light damage, blown around easily'],
+ ['Olin','Bon Beruntun','#ffa04d','Drops five receipts along its path. They fall at a slant with the wind.','Can hit several enemies at once','Each receipt hits lightly'],
+ ['Kang Uru','Nampan Balik','#4fd6a0','A boomerang tray. Headwind snaps it back hard, tailwind carries it away. Close and flat, wind does nothing.','Can hit from behind','Hardest one to judge']
 ]
 // Kesulitan 1-3 bintang: seberapa susah dapat PERFECT, bukan seberapa kuat. Makin susah, PERFECT-nya makin sakit. PERFECT = syaratnya.
-const STAR=[1,2,2,2,1,3,3,3,2,3],PERFECT=['Terkam dari jauh. Makin panjang terkamannya, makin sakit.','Tiga cabai kena semua. Tembak tinggi biar sempat rapat.','Jatuh tegak lurus, pas di badan lawan.','Dorong lawan sampai nabrak peti, batu, atau mobil lain.','Tembak datar, kena setelah lompatan ketiga.','Tembak datar, petirnya pas di atas kepala lawan.','Masuk tanah agak jauh, muncul pas di bawah lawan.','Tembak tinggi. Makin lama melayang, makin sakit.','Lewat tinggi di atas lawan biar banyak bon yang kena.','Kena pas nampannya baru berbalik, tiga-tiganya beruntun.']
-// STATUS diukur oleh work/ukur-status.cjs, jangan diubah tangan. Sidik: 25693c1d17
+const STAR=[1,2,2,2,1,3,3,3,2,3],PERFECT=['Pounce from far away. The longer the pounce, the harder it hits.','Land all three chilies. Shoot high so they close up in time.','Drop it straight down on the enemy.','Shove an enemy into a crate, rock or another car.','Shoot flat and hit after the third bounce.','Shoot flat with the lightning right above their head.','Dive in from a distance and burst up right under them.','Shoot high. The longer it floats, the harder it hits.','Pass high above the enemy so more receipts land.','Hit just as the tray turns back, all three in a row.']
+// STATUS diukur oleh work/ukur-status.cjs, jangan diubah tangan. Sidik: 9b508f3492
 const STATS=[[304,137,93,99,16],[407,114,58,92,30],[320,109,55,98,-60],[222,147,93,97,78],[329,137,100,67,16],[445,103,48,100,14],[342,135,77,96,22],[407,193,79,17,24],[264,528,77,84,19],[441,161,68,73,20]]
 const DEMO=[{"e":1015,"f":[[40,53],[57,72],[74,91],[90,109],[107,126],[123,142],[140,158],[156,174],[173,188],[190,202],[206,216],[223,228],[239,240],[256,252],[272,262],[289,272],[305,282],[322,290],[339,298],[355,305],[372,312],[388,318],[405,323],[421,328],[438,332],[455,335],[471,338],[488,340],[504,341],[521,342],[551,325],[589,298],[626,272],[663,246],[701,220],[738,194],[776,167],[813,141],[850,115],[888,89],[925,63],[962,37],[]],"b":[[125,982,23,42]],"m":16},{"e":763,"f":[[33,55],[46,79],[59,101],[72,123],[84,144],[97,164],[110,183],[123,202],[136,219],[149,236],[161,252],[174,267],[187,281],[200,294],[213,307],[225,318],[238,329],[251,339],[264,348],[277,356],[290,363],[302,370],[315,375],[328,380],[341,384],[354,387],[366,389],[379,390],[392,391],[402,395,405,390,407,386],[413,398,418,389,423,380],[423,401,430,387,438,373],[433,402,443,384,454,365],[443,403,456,380,469,357],[454,403,469,375,484,347],[464,402,482,370,500,337],[474,401,495,363,515,326],[484,398,507,356,530,314],[495,395,520,348,546,302],[505,390,533,339,561,288],[515,385,546,329,577,274],[525,379,559,319,592,258],[536,372,571,307,607,242],[546,364,584,295,623,225],[556,356,597,281,638,207],[566,346,610,267,653,188],[577,336,623,252,669,169],[587,325,635,237,684,148],[597,313,648,220,700,127],[607,300,661,202,715,105],[618,286,674,184,730,82],[628,272,687,165,746,58],[638,256,700,145],[648,240,712,124],[659,223,725,102],[669,205,738,79],[679,186,751,56],[689,166],[700,146],[710,125],[720,102],[730,79],[741,55],[]],"b":[[155,754,44,20],[170,756,45,20],[188,747,41,20]],"m":30},{"e":876,"f":[[41,55],[60,77],[79,97],[98,117],[117,136],[136,153],[155,170],[174,185],[193,200],[212,213],[231,225],[250,236],[269,246],[288,255],[307,263],[326,270],[345,276],[364,281],[383,284],[402,287],[421,288],[440,288],[459,288],[478,286],[497,283],[516,279],[535,274],[554,268],[573,260],[592,252],[611,243],[630,232],[649,221],[668,208],[687,194],[706,180],[725,164],[744,147],[763,129],[782,110],[801,89],[820,68],[839,46],[853,29],[],[],[],[],[],[],[],[]],"b":[[129,853,29,44],[153,853,29,16]],"m":-23},{"e":621,"f":[[43,40],[56,42],[69,46],[82,52],[95,62],[107,75],[120,89],[133,105],[146,120],[159,132],[171,141],[184,146],[197,147],[210,144],[222,140],[235,136],[248,133],[261,132],[274,135],[286,141],[299,149],[312,158],[325,165],[338,171],[350,173],[363,170],[376,164],[389,155],[402,143],[414,132],[427,122],[440,115],[453,111],[466,110],[478,111],[491,113],[504,114],[517,112],[530,107],[542,98],[555,84],[568,68],[581,50],[594,31],[]],"b":[[130,598,26,50]],"m":78},{"e":1079,"f":[[51,47],[63,59],[76,70],[88,80],[100,89],[113,98],[125,105],[137,112],[149,118],[162,124],[174,128],[186,132],[199,135],[211,137],[223,138],[235,138],[248,138],[260,137],[272,135],[285,132],[297,128],[309,124],[321,118],[334,112],[346,105],[358,98],[371,89],[383,80],[395,70],[407,59],[420,47],[432,35],[444,21],[457,7],[464,6],[474,18],[484,28],[493,38],[503,47],[513,55],[523,63],[533,69],[543,75],[552,80],[562,84],[572,88],[582,90],[592,92],[602,93],[611,93],[621,92],[631,91],[641,88],[651,85],[661,81],[670,76],[680,71],[690,65],[700,57],[710,49],[719,41],[729,31],[739,21],[749,9],[756,1],[763,11],[771,20],[779,28],[787,35],[795,41],[803,47],[811,51],[818,55],[826,58],[834,61],[842,62],[850,63],[858,63],[866,62],[873,60],[881,57],[889,54],[897,50],[905,45],[913,39],[921,32],[928,25],[936,17],[944,8],[949,1],[956,9],[962,16],[968,22],[975,28],[981,32],[987,36],[993,39],[1000,41],[1006,43],[1012,43],[1019,43],[1025,42],[1031,40],[1038,37],[1044,34],[1050,29],[1056,25]],"b":[[318,1056,25,36]],"m":16},{"e":717,"f":[[60,40],[80,50],[100,59],[120,68],[140,76],[160,85],[180,93],[200,102],[219,110],[239,118],[259,126],[279,133],[299,141],[319,149],[339,156],[359,163],[379,170],[398,177],[418,184],[438,190],[458,197],[478,203],[498,209],[518,215],[538,221],[557,227],[577,232],[597,238],[617,243],[637,248],[657,253],[677,258],[697,263],[717,267],[717,240],[717,213],[717,186],[717,158],[717,131],[717,103],[717,75],[717,47],[],[],[],[],[]],"b":[[123,717,47,28],[130,717,47,10],[137,717,47,10]],"m":14},{"e":953,"f":[[44,57],[62,82],[80,106],[99,129],[117,150],[135,170],[154,189],[172,207],[191,223],[209,238],[227,251],[246,263],[264,274],[282,284],[301,292],[319,299],[338,305],[356,309],[374,312],[393,314],[411,314],[429,313],[448,311],[466,308],[485,303],[503,296],[521,289],[540,280],[558,270],[576,259],[595,246],[613,232],[632,216],[650,200],[668,182],[687,162],[705,142],[723,120],[742,97],[760,72],[779,46],[797,19],[815,-9],[833,-36],[850,-57],[866,-71],[881,-79],[895,-81],[909,-76],[921,-65],[933,-48],[944,-24],[]],"b":[[155,949,-10,36]],"m":22},{"e":643,"f":[[47,65],[61,94],[75,120],[88,144],[102,167],[115,188],[128,207],[141,225],[153,241],[166,256],[178,270],[190,283],[202,295],[213,306],[225,317],[236,326],[247,335],[258,343],[269,351],[280,358],[290,365],[301,371],[311,377],[321,383],[331,388],[341,393],[350,397],[360,402],[369,406],[378,409],[387,413],[396,416],[405,420],[414,423],[422,426],[430,428],[439,431],[447,432],[455,432],[463,431],[471,429],[478,426],[486,422],[493,418],[500,412],[508,405],[515,397],[522,388],[529,378],[535,368],[542,356],[549,343],[555,329],[562,315],[568,299],[574,282],[580,265],[586,246],[592,226],[598,206],[604,184],[610,161],[615,138],[621,113],[626,87],[631,61],[]],"b":[[197,634,45,65]],"m":24},{"e":977,"f":[[53,49],[72,68],[91,85],[110,102],[129,118],[148,133],[167,147],[186,161],[205,174],[223,185],[242,197],[261,207,241,193],[280,216,246,192],[299,225,250,190],[318,233,255,187],[337,240,260,183],[356,246,264,179],[375,251,269,174,364,248],[394,256,274,168,368,247],[412,260,279,161,373,246],[431,263,283,154,378,244],[450,265,288,145,383,241],[469,266,293,136,387,237],[488,267,297,126,392,232],[507,266,302,115,397,227,491,267],[526,265,307,104,401,221,496,266],[545,264,312,91,406,214,501,264],[564,261,316,78,411,206,505,262],[583,257,321,64,416,197,510,259],[602,253,326,49,420,188,515,255],[620,248,331,34,425,178,520,250],[639,242,335,17,430,167,524,244,619,249],[658,235,340,0,435,155,529,237,624,248],[677,228,439,142,534,230,628,246],[696,219,444,128,539,222,633,244],[715,210,449,114,543,213,638,240],[734,200,453,99,548,203,642,236],[753,189,458,83,553,193,647,231,742,197],[772,178,463,66,557,182,652,225,746,196],[791,165,468,49,562,169,657,218,751,195],[809,152,472,30,567,156,661,211,756,193],[828,138,477,11,572,143,666,202,761,190],[847,123,576,128,671,193,765,186],[866,107,581,113,676,183,770,181],[885,91,586,97,680,172,775,176],[904,74,590,80,685,161,780,170],[923,56,595,62,690,148,784,163],[942,37,600,43,694,135,789,155],[605,24,699,121,794,146],[609,3,704,106,798,137],[709,90,803,126],[713,74,808,115],[718,57,813,103],[723,39,817,91],[728,20,822,77],[732,0,827,63],[831,48],[836,32],[841,15],[845,0]],"b":[[96,340,0,27],[125,480,0,27],[143,953,25,29],[148,610,-1,27],[165,732,0,27],[177,845,0,27]],"m":14},{"e":603,"f":[[74,41],[102,56],[131,71],[159,86],[188,100],[217,115],[245,129],[274,143],[303,157],[331,171],[360,184],[389,197],[417,210],[446,223],[474,236],[503,249],[532,261],[560,273],[589,285],[618,297],[646,309],[675,320],[704,332],[732,343],[761,354],[787,363],[811,371],[831,377],[849,380],[863,382],[875,382],[883,379],[888,375],[890,369],[889,361],[885,350],[878,338,889,364],[868,324,885,355],[855,308,878,345,889,363],[838,290,868,332,885,351],[819,270,855,317,878,338],[797,248,839,301,868,322],[772,224,819,282,855,304],[746,197,797,262,839,285],[720,169,772,239,819,263],[694,139,746,215,797,240],[668,107,720,188,772,214],[642,73,694,160,746,187],[668,129,720,157],[642,97,694,126],[618,66,668,92],[642,57],[]],"b":[[143,631,59,44],[150,618,66,44],[154,638,51,44]],"m":-15}]
 // Damage, area, gampang kena, tahan angin, dorongan: [nama, panjang bar penuh, satuan, penjelasan].
-const STAT=[['Damage',450,'','Damage terbaik satu tembakan ke lawan berjarak 700 piksel'],['Area',180,'','Lebar daerah yang kena minimal 50 damage, dalam piksel'],['Easy Aim',100,'%','Sisa damage kalau bidikan meleset sedikit'],['Wind Resist',100,'%','Makin tinggi, makin sedikit geser karena angin'],['Knockback',90,'','Kekuatan mendorong lawan']]
+const STAT=[['Damage',450,'','Best damage from one shot at an enemy 700 pixels away'],['Area',180,'','Width of the area taking at least 50 damage, in pixels'],['Easy Aim',100,'%','Damage you keep when your aim is slightly off'],['Wind Resist',100,'%','Higher means less drift from wind'],['Knockback',90,'','How hard it pushes enemies']]
 // Jurus SS: aktif saat meteran penuh. Item: bawa 2, sekali pakai, satu per giliran.
-const SS=[['Cakar Raksasa','Tandai satu titik, lalu cakar raksasa menghantam tiga kali dari langit.'],['Banjir Sambal','Sambal api mengalir turun mengikuti tanah, lalu menggenang di bawah.'],['Lubang Hitam','Menyedot semua orang di sekitarnya, lalu kelapa raksasa jatuh di tengah.'],['Gempa Bass','Gelombang merambat di tanah dan melempar lawan yang berdiri di sana.'],['Dinding Es','Duri es tumbuh ke depan dan jadi dinding sungguhan.'],['Awan Badai','Awan menyambar lima kali sambil digeser angin.'],['Naga Terowongan','Naga menembus tanah lurus dan meninggalkan terowongan.'],['Penjara Gelembung','Lawan terkurung, dibawa angin, lalu dijatuhkan.'],['Tagihan Menumpuk','Di puncak jalurnya, delapan bon mengejar lawan terdekat.'],['Nampan Pantul','Nampan emas memantul dari lawan ke lawan, tiga kali.']]
-const ITEMS=[['✌️','Double','2 peluru, damage 65%'],['🌀','Teleport','Pindah ke titik jatuh'],['🛡️','Shield','Damage masuk separuh'],['💊','Heal','Nambah 200 HP']]
+const SS=[['Cakar Raksasa','Marks a spot, then a giant claw slams it three times from the sky.'],['Banjir Sambal','Burning sambal flows down the ground and pools at the bottom.'],['Lubang Hitam','Sucks in everyone nearby, then a giant coconut drops in the middle.'],['Gempa Bass','A shockwave runs along the ground and throws anyone standing there.'],['Dinding Es','Ice spikes grow forward and become a real wall.'],['Awan Badai','A cloud strikes five times while the wind moves it.'],['Naga Terowongan','A dragon drills straight through the ground and leaves a tunnel.'],['Penjara Gelembung','Traps an enemy, lets the wind carry them, then drops them.'],['Tagihan Menumpuk','At the top of its path, eight receipts chase the nearest enemy.'],['Nampan Pantul','A golden tray bounces from enemy to enemy, three times.']]
+const ITEMS=[['✌️','Double','2 shots, 65% damage each'],['🌀','Teleport','Move to where it lands'],['🛡️','Shield','Take half damage'],['💊','Heal','Restore 200 HP']]
 const okItems=a=>Array.isArray(a)&&a.length<=2&&new Set(a).size===a.length&&a.every(v=>Number.isInteger(v)&&v>=0&&v<ITEMS.length)
 // Dudukan senjata dari titik tapak kendaraan.
 const PX=[13,13,13,13,23,23,18,28,23,34,20,20],PY=[20,17,21,17,19,23,20,24,19,20,20,20]
 // h: bentuk daratan utama, q = jarak dari tengah (0 tengah, 1 tepi). fly: platform terbang [x tengah, y, lebar, tebal, varian], dicerminkan.
 const hill=(q,at,w)=>Math.exp(-(((q-at)/w)**2)),ramp=(q,at)=>clamp((q-at)/.09,0,1)
 const MAPS=[
- {id:'bara',name:'Pulau Bara',brief:'Bukit bergelombang, seimbang untuk semua.',base:378,h:(q,s)=>17*Math.sin(q*8+s)+10*Math.cos(q*4),rock:[[0,.24],[.44,.9]],fly:[[150,205,150,46,0],[316,284,112,40,0],[480,150,150,40,0]]},
- {id:'aurora',name:'Puncak Aurora',brief:'Dua puncak tinggi, jembatan es di atas lembah.',base:398,h:q=>66*hill(q,.66,.22)-4*hill(q,0,.3),rock:[[.12,.34],[.52,.9]],fly:[[84,232,104,38,1],[312,184,136,42,1],[480,290,150,38,1],[480,100,116,36,1]]},
- {id:'port',name:'Teluk Bajak',brief:'Jembatan tipis di tengah. Hancurkan untuk menjatuhkan lawan.',base:372,h:(q,s)=>7*Math.sin(q*11+s)+12*ramp(q,.3),thin:.17,rock:[[.22,.52],[.68,.92]],fly:[[92,280,112,38,1],[232,186,160,44,1],[366,268,96,36,1],[480,150,126,34,1]]},
- {id:'neon',name:'Kota Volt',brief:'Atap bertingkat, siapa di atas lebih untung.',base:400,h:q=>26*ramp(q,.24)+26*ramp(q,.62),rock:[[0,.2],[.34,.58],[.72,.93]],fly:[[128,268,140,40,0],[296,176,120,40,0],[480,248,190,38,0],[480,104,104,36,0]]},
- {id:'cake',name:'Bukit Lapis',brief:'Tangga kue naik ke tengah. Rebut puncaknya.',base:396,h:(q,s)=>70*hill(q,0,.36)+6*Math.sin(q*13+s),rock:[[0,.32],[.5,.9]],fly:[[92,284,112,38,1],[204,196,140,44,1],[356,132,112,36,0],[480,196,96,34,0]]}
+ {id:'bara',name:'Pulau Bara',brief:'High hills on both sides, thin crust in the middle.',base:378,h:(q,s)=>17*Math.sin(q*8+s)+10*Math.cos(q*4),rock:[[0,.24],[.44,.9]],fly:[[150,205,150,46,0],[316,284,112,40,0],[480,150,150,40,0]]},
+ {id:'aurora',name:'Puncak Aurora',brief:'A whale bone bridge in the middle. Break it to drop enemies.'},
+ {id:'port',name:'Teluk Bajak',brief:'A long wooden bridge in the middle. Break it to drop enemies.',base:372,h:(q,s)=>7*Math.sin(q*11+s)+12*ramp(q,.3),thin:.17,rock:[[.22,.52],[.68,.92]],fly:[[92,280,112,38,1],[232,186,160,44,1],[366,268,96,36,1],[480,150,126,34,1]]},
+ {id:'neon',name:'Kota Volt',brief:'Two rooftops with a glass roof between them. Glass breaks.',base:400,h:q=>26*ramp(q,.24)+26*ramp(q,.62),rock:[[0,.2],[.34,.58],[.72,.93]],fly:[[128,268,140,40,0],[296,176,120,40,0],[480,248,190,38,0],[480,104,104,36,0]]},
+ {id:'cake',name:'Bukit Lapis',brief:'A solid cake hill with crumbly edges. Take the top.',base:396,h:(q,s)=>70*hill(q,0,.36)+6*Math.sin(q*13+s),rock:[[0,.32],[.5,.9]],fly:[[92,284,112,38,1],[204,196,140,44,1],[356,132,112,36,0],[480,196,96,34,0]]}
 ]
 function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
 const rand=x=>Math.abs(Math.sin(x*12.781)*13974)%1,round=Math.round
@@ -50,6 +52,7 @@ let G,film=null,map=new Uint8Array(0),applied=[],built='',dirty='all',fresh=map
 
 function plan(g){ // Susunan pijakan untuk satu seed. Kiri dan kanan selalu cermin.
  let m=MAPS[g.map],z=SIZES[g.big],w=z.w,s=g.seed,list=[]
+ if(SHAPE[m.id])return {m,w,h:z.h,list:shapes(m,z)}
  list.push({main:true,l:z.edge,r:w-1-z.edge,y:round(m.base*z.base),h:z.thick,v:0})
  let fly=m.fly.map((f,i)=>[f[0]*z.fx+(f[0]===480?0:(rand(s+i*5)-.5)*44),f[1]*z.fy+(rand(s*3+i)-.5)*26,f[2]*z.fw,f[3]*z.fh,f[4]])
  for(let [cx,y,pw,h,v] of fly){let l=round(cx-pw/2),r=round(cx+pw/2),e={l,r,y:round(y),h:round(h),v}
@@ -58,25 +61,34 @@ function plan(g){ // Susunan pijakan untuk satu seed. Kiri dan kanan selalu cerm
  list.push(e,{...e,l:w-1-r,r:w-1-l})}
  return {m,w,h:z.h,list}
 }
-function lift(g,p,x){let w=SIZES[g.big].w,q=Math.abs(x-(w-1)/2)/((w-1)/2)
+// Map lukisan: bentuknya tetap, diambil dari gambar. Ukuran besar = gambar yang sama diregangkan.
+function shapes(m,z){let w=z.w,kx=w/1600,ky=z.h/800,out=[]
+ SHAPE[m.id].parts.forEach((s,i)=>{let n=s.t.length,l=Math.ceil(s.l*kx),r=Math.ceil((s.l+n)*kx)-1,y=round(Math.min(...s.t)*ky),e={main:!i,s,kx,ky,w,l,r,y,h:round((Math.max(...s.b)-Math.min(...s.t))*ky),v:0}
+ if(s.l+n>=800)out.push({...e,r:w-1-l});else out.push(e,{...e,l:w-1-r,r:w-1-l})})
+ return out}
+const half=(p,x)=>clamp(Math.floor(Math.min(x,p.w-1-x)/p.kx)-p.s.l,0,p.s.t.length-1)
+function lift(g,p,x){if(p.s)return p.y-round(p.s.t[half(p,x)]*p.ky)
+ let w=SIZES[g.big].w,q=Math.abs(x-(w-1)/2)/((w-1)/2)
  return p.main?round(MAPS[g.map].h(q,g.seed%7)*SIZES[g.big].lift):g.map?0:round(Math.min(1,(x-p.l)/30,(p.r-x)/30)*(5+5*Math.sin(Math.abs(x-(w-1)/2)*.06+g.seed%7)))}
 // Kolom tekstur (0..1) untuk posisi x. Daratan utama mengulang bagian tengah tekstur secara cermin.
 function column(p,x){if(!p.main)return (x-p.l)/(p.r-p.l+1)
  let e=Math.min(x-p.l,p.r-x),t=e<80?e/80*.16:.16+.68*Math.abs((((e-80)/330+1)%2)-1)
  if(e>=80)t=.84-(t-.16);return x-p.l<p.r-x?t:1-t}
 function slab(g,m,p,x){ // [atas, bawah] pijakan di kolom x
+ if(p.s){let i=half(p,x);return [round(p.s.t[i]*p.ky),round(p.s.b[i]*p.ky)]}
  let top=p.y-lift(g,p,x),h=p.h,w=SIZES[g.big].w,q=Math.abs(x-(w-1)/2)/((w-1)/2)
  if(p.main&&m.thin)h*=.34+.66*clamp((q-m.thin+.05)/.07,0,1)
  if(!g.map){let e=Math.min(x-p.l,p.r-x);return [top,top+Math.floor(h*Math.min(1,.27+e/48)+rand(x>>3)*9-6)]}
  let c=PROFILE[m.id][p.v][Math.min(63,Math.floor(column(p,x)*64))];return [top+round(h*c[0]/100),top+round(h*c[1]/100)]}
 function props(g,P,spots){ // Rintangan: 2 = peti, 3 = batu. Dicerminkan, tidak menimpa tempat muncul.
  let out=[],s=g.seed,put=(p,x,n)=>{x=round(x);if(spots.every(q=>Math.abs(q-x)>64)&&out.every(o=>Math.abs(o[1]-x)>70))for(let at of new Set([x,W-1-x]))out.push([rand(s*5+n)>.5?2:3,at,p])}
- let main=P[0],n=SIZES[g.big].props;for(let i=0;i<n*3&&out.length<n*2;i++)put(main,70+(W/2-70)*rand(s*2.3+i*3.1),i)
+ let main=P[0],n=SIZES[g.big].props;for(let i=0;i<n*3&&out.length<n*2;i++)put(main,Math.max(70,main.l+34)+(W/2-70)*rand(s*2.3+i*3.1),i)
  for(let i=1;i<P.length;i++)if(P[i].l<W/2&&rand(s+i*8.8)>.55)put(P[i],P[i].l+(P[i].r-P[i].l)*(.25+.5*rand(s*7+i)),i+20)
  return out}
 // Pilar batu di bawah daratan utama: tidak bisa hancur, jadi tidak ada yang jatuh di atasnya. Di antara pilar tanahnya tetap tipis.
 // Hasil: jarak ke tepi pilar terdekat dalam piksel, 0 kalau di luar pilar.
-function deep(g,x){let half=(SIZES[g.big].w-1)/2,q=Math.abs(x-half)/half;for(let [a,b] of MAPS[g.map].rock)if(q>=a&&q<=b)return Math.min(a?q-a:9,b-q)*half;return 0}
+function deep(g,x){let S=SHAPE[MAPS[g.map].id];if(S){let {w}=SIZES[g.big],k=w/1600,X=Math.min(x,w-1-x)/k;return Math.max(0,Math.min(X-S.core.l,S.core.l+S.core.t.length-X))*k}
+ let half=(SIZES[g.big].w-1)/2,q=Math.abs(x-half)/half;for(let [a,b] of MAPS[g.map].rock)if(q>=a&&q<=b)return Math.min(a?q-a:9,b-q)*half;return 0}
 const HARD=.8 // kedalaman batu dari permukaan, dibanding tebal tanah
 // Tempat muncul: banyak susunan dicoba, dipilih yang paling renggang, ketinggiannya campur, dan selalu di atas pilar batu.
 // Jumlah genap: cermin kiri-kanan. Ganjil: bebas, tapi tidak ada yang persis di tengah. Kursinya diacak, jadi tidak ada yang dapat posisi sama terus.
@@ -107,7 +119,8 @@ function terrain(){
  let {m,w,h,list}=plan(G);W=w;H=h;built=key;applied=[];dirty='all'
  if(map.length!==W*H)map=new Uint8Array(W*H);else map.fill(0)
  for(let p of list)for(let x=p.l;x<=p.r;x++){let [a,b]=slab(G,m,p,x);for(let y=a;y<Math.min(b,H);y++)map[y*W+x]=1}
- for(let p=list[0],x=p.l;x<=p.r;x++){let e=deep(G,x);if(e>4)for(let y=p.y-lift(G,p,x)+round(p.h*HARD);y<H;y++)if(e>4+rand(y>>3)*16)map[y*W+x]=5}
+ if(list[0].s){let p=list[0],{l,t}=SHAPE[m.id].core;for(let x=p.l;x<=p.r;x++){let i=Math.floor(Math.min(x,W-1-x)/p.kx)-l;if(i>=0&&i<t.length)for(let y=round(t[i]*p.ky);y<H;y++)if(map[y*W+x]===1)map[y*W+x]=5}}
+ else for(let p=list[0],x=p.l;x<=p.r;x++){let e=deep(G,x);if(e>4)for(let y=p.y-lift(G,p,x)+round(p.h*HARD);y<H;y++)if(e>4+rand(y>>3)*16)map[y*W+x]=5}
  for(let [kind,x,p] of props(G,list,spots(G,G.units.length).map(q=>q[0]))){let w=kind===2?13:17,h=kind===2?25:23,base=floorAt(x,p.y-lift(G,p,x)-8)
  for(let j=-w;j<=w;j++){let top=kind===2?h:round(h*Math.sqrt(1-(j/(w+1))**2));for(let k=-8;k<top;k++){let at=(base-k)*W+x+j;if(!map[at])map[at]=kind}}}
  fresh=map.slice()
@@ -148,7 +161,7 @@ let wind=()=>{let e=Math.floor(G.n/lap(G));if(breezeOf[0]===G.seed&&breezeOf[1]=
  breezeOf=[G.seed,e,w];return w}
 // Cuaca datang di babak genap: satu babak cerah (sudah diramalkan), satu babak cuaca. Keempatnya keluar dulu sebelum ada yang berulang.
 const TORNADO=0,FORCE=1,THOR=2,MOON=3,COL=30,POW=1.3,GLOW=40
-const SKY=[['🌪️','Tornado','Peluru yang lewat berputar dulu di dalamnya','#8fd8ff'],['🔆','Force','Peluru yang lewat damage-nya naik 30%','#ffd54e'],['🛰️','Thor','Tiap tembakan disusul laser dari langit','#7fa8ff'],['🌙','Moon','Tiap mulai giliran, HP pulih '+GLOW,'#d9d3ff']]
+const SKY=[['🌪️','Tornado','Shots passing through spin inside it first','#8fd8ff'],['🔆','Force','Shots passing through deal 30% more damage','#ffd54e'],['🛰️','Thor','Every shot is followed by a laser from the sky','#7fa8ff'],['🌙','Moon','Restore '+GLOW+' HP at the start of every turn','#d9d3ff']]
 let weather=()=>{let L=lap(G),e=Math.floor(G.n/L),j=e>>1,left=L-G.n%L,key=v=>rand(G.seed+(j>>2)*97+v*13+5)
  let k=[0,1,2,3].sort((a,b)=>key(a)-key(b))[j&3];if(k===MOON&&(2*j+1)*L>=sdAt(G))k=THOR // Moon melawan api sudden death
  return {k,on:e%2===1,left,x:round(W*(.3+.4*rand(G.seed+j*41+7)))}}
