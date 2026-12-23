@@ -158,8 +158,12 @@ function landscape(){
  for(let j=0;j<12;j++)rect(x-w*j/12,y-12+j,w*2*j/12+1,2,'#613561');y+=22}}
  c=ctx
 }
+// Pilar batu: susunan balok gelap dengan tepi terang, supaya kelihatan beda dari tanah yang bisa hancur.
+const ROCK=[['#6a5a78','#53465f'],['#5d7f9e','#476480'],['#6f6a72','#57525c'],['#565a86','#43466b'],['#8a5f7c','#6e4a64']]
+function pillar(x,y){let row=y>>4,at=x+(row%2)*17,[lit,dim]=ROCK[G.map],up=solid(x,y-2)!==5,side=solid(x-2,y)!==5||solid(x+2,y)!==5
+ rect(x,y,1,1,side?'#241a36':up?'#d9d0e8':solid(x,y-5)!==5?lit:y%16<1||at%34<1?'#2f2542':y%16<3?lit:rand((x>>2)*31+(y>>2))>.8?lit:dim)}
 // Rintangan: peti kayu dan batu.
-function chunk(x,y,kind){let edge=solid(x,y-2)!==kind||solid(x,y+2)!==kind||solid(x-2,y)!==kind||solid(x+2,y)!==kind
+function chunk(x,y,kind){if(kind===5)return pillar(x,y);let edge=solid(x,y-2)!==kind||solid(x,y+2)!==kind||solid(x-2,y)!==kind||solid(x+2,y)!==kind
  rect(x,y,1,1,edge?'#33203a':kind===2?(y%8===0?'#7d4526':(x+y)%13===0?'#e0a35c':'#bf7a3f'):rand((x>>2)*91+(y>>2))>.6?'#a392b8':solid(x-5,y-6)===kind?'#75648f':'#c3b4d2')}
 function soil(x0,x1){ // Pulau Bara digambar per piksel
  for(let x=Math.max(0,x0);x<Math.min(W,x1);x++){let dep=0
@@ -179,9 +183,11 @@ function soil(x0,x1){ // Pulau Bara digambar per piksel
 function punch([x,y,r,ice]){
  if(ice){let g=(j,k)=>map[k*W+j]===4;return spike(x,y,r,(j,k)=>{if(!g(j,k))return;let edge=!solid(j-2,k)||!solid(j+2,k)||!solid(j,k-2),q=(j-x)*1.4+(y-k)*.3;rect(j,k,1,1,edge?'#2f6d8c':q<-6?'#f2fdff':q<8?'#a9e6f7':'#6cc0dc')})}
  // Lubang ledakan. Hanya bagian sekitarnya yang digambar ulang.
- if(!G.map){for(let j=Math.max(0,Math.ceil(y-r));j<=Math.min(H-1,y+r);j++){let w=Math.sqrt(r*r-(y-j)**2),a=Math.ceil(x-w);c.clearRect(a,j,Math.floor(x+w)+1-a,1)}return scar(x,y,r)}
+ if(!G.map){for(let j=Math.max(0,Math.ceil(y-r));j<=Math.min(H-1,y+r);j++){let w=Math.sqrt(r*r-(y-j)**2),a=Math.ceil(x-w);c.clearRect(a,j,Math.floor(x+w)+1-a,1)}scar(x,y,r);return bare(x,y,r)}
  for(let j=Math.max(0,Math.ceil(y-r));j<=Math.min(H-1,y+r);j++){let w=Math.sqrt(r*r-(y-j)**2),a=Math.ceil(x-w);c.clearRect(a,j,Math.floor(x+w)+1-a,1)}
- scar(x,y,r)}
+ scar(x,y,r);bare(x,y,r)}
+// Pilar yang kena ledakan digambar lagi utuh.
+function bare(x,y,r){let R=r+16;for(let j=Math.max(0,Math.floor(y-R));j<=Math.min(H-1,y+R);j++)for(let i=Math.max(0,Math.floor(x-R));i<=Math.min(W-1,x+R);i++)if(map[j*W+i]===5)pillar(i,j)}
 // Bekas ledakan: tepi bergerigi, lapisan gosong yang memudar, dan retakan pendek. Hanya warna, bentuk tanah untuk peluru tidak berubah.
 // Warna lapisan dalam per map, dan warna bekas khusus senjata (Bebek gosong, Mochi es, Volt sambaran).
 const CORE=[['#8c4451','#5a2f4c'],['#5fb6cf','#2f6d8c'],['#a9774a','#6b4430'],['#6f5f96','#3f3560'],['#f0b27a','#b5695a']],BURN={1:'#ff7a3c',4:'#c9f6ff',5:'#ffe664'}
@@ -284,9 +290,16 @@ function barFx(time,t){let rows=$('roster').querySelectorAll?.('.unit'),done=fil
  let el=rows?.[i]?.querySelector('.hp');if(el){el.children[0].style.width=b.ghost/HPMAX*100+'%';el.children[1].style.width=hp/HPMAX*100+'%';let n=rows[i].querySelector('b'),v=String(hp||'KO');if(n&&n.textContent!==v)n.textContent=v}})}
 // Bar kecil di atas tanah, di bawah mobil yang baru kena.
 function hpTag(i,x,y,time){let b=bars[i];if(!b||time-b.at>1500&&b.ghost<=b.now)return;let w=74,at=k=>round(w*k/HPMAX);rect(x-w/2-3,y+7,w+6,12,'#211938');rect(x-w/2,y+10,w,6,'#4a3f6b');rect(x-w/2,y+10,at(b.ghost),6,'#fff');rect(x-w/2,y+10,at(b.now),6,b.now>HPMAX*.3?'#7df07d':'#ff5a4a')}
+// Posisi di aturan pindah 12 piksel sekaligus. Di layar mobilnya meluncur halus ke sana, termasuk miringnya.
+let glides=[]
+function glide(o,i,time){let g=glides[i],s=slope(o)*o.d
+ if(film||!g||g.key!==G.seed||Math.hypot(o.x-g.x,o.y-g.y)>70){glides[i]=film?null:{key:G.seed,x:o.x,y:o.y,s,at:time};return {x:o.x,y:o.y,s}}
+ let k=1-Math.exp(-clamp(time-g.at,0,64)/55);g.at=time;for(let [n,v] of [['x',o.x],['y',o.y],['s',s]])g[n]=Math.abs(v-g[n])<.3?v:g[n]+(v-g[n])*k
+ return g}
 function unit(o,i,time,t){
  if(!o.hp)return
  let at=film?.moves?.length&&spotAt(o,i,t);if(at)o={...o,...at}
+ let real=o,g=glide(o,i,time);if(!film)o={...o,x:g.x,y:g.y}
  let col=colorOf(o),a=o.a*Math.PI/180,shake=0,tilt=0,dy=0,high=HIGH[o.id],dizzy=0,kick=0,tiny=1
  if(film&&i===G.turn&&intro()){let k=1-(film.start-now())/INTRO;shake=Math.sin(time*.09)*4*k;dy=-14*Math.abs(Math.sin(k*9))
  for(let j=0;j<14;j++){let a=j*.9+time/160,r=70*(1-(time/700+j/14)%1);rect(o.x+Math.cos(a)*r,o.y-28+Math.sin(a)*r,4,4,j%2?'#ffe664':col)}}
@@ -300,7 +313,7 @@ function unit(o,i,time,t){
  if(film.tele&&i===G.turn){tiny=Math.abs(1-2*f);if(f>=.5){o={...o,x:end.x,y:end.y}}}
  let shift=(end.x-o.x)*f;dy+=(end.y-o.y)*f*f;shake+=shift}
  else if(hurt[i]>now())dizzy=1
- c.save();c.translate(o.x+shake+kick*o.d,o.y+dy);c.rotate(tilt);c.scale(o.d*tiny,tiny);c.rotate(-slope(o)*Math.PI/180)
+ c.save();c.translate(o.x+shake+kick*o.d,o.y+dy);c.rotate(tilt);c.scale(o.d*tiny,tiny);c.rotate(-(film?slope(o):g.s*o.d)*Math.PI/180)
  let rk=kena[i],ra=rk?(time-rk.at)/1500:1;if(ra>=0&&ra<.09)c.filter='brightness(260%)';else if(ra>=0&&ra<1&&TINT[rk.id]&&(rk.id!==5||Math.floor(time/70)%2))c.filter=TINT[rk.id]
  // Ultimate siap: mobil menyala berdenyut dengan warna karakternya.
  if(o.ss>=100){c.shadowColor=heroes[o.id][2];c.shadowBlur=16+10*Math.sin(time/170)}
@@ -317,7 +330,7 @@ function unit(o,i,time,t){
  if(pops[i]?.until>now()){if(pops[i].e>=0)sheet(pic('lobi/olin.webp'),6,pops[i].e,160,160,o.x-32,o.y-high-(i===G.turn&&!film?48:30)-78,64,64);label(pops[i].txt,o.x,o.y-high-(i===G.turn&&!film?48:30),'#fff',17)}
  if(!film){label(nameOf(i),o.x,o.y-high-10,col,15)
  if(i===G.turn&&!over()&&playing){for(let j=0;j<7;j++)rect(o.x-7+j,o.y-high-34+j+Math.sin(time/180)*3,15-j*2,2,'#ffe664')
- if(mine())meter(o)}}
+ if(mine())meter(real)}}
 }
 // Kamera mengunci peluru, menahan sebentar di titik ledakan, lalu ke pemain yang giliran.
 // Geser layar atau klik peta kecil untuk melihat-lihat; kamera diam di sana sampai pemain bergerak, membidik, atau giliran berganti.
@@ -382,7 +395,7 @@ function minimap(){
 // Kartu map digambar dari susunan pijakan yang dipakai di permainan.
 const cards=MAPS.map((m,i)=>{let el=layer(240,125),sky=i?pic('maps/'+m.id+'-sky.jpg'):null,tex=i?[0,1].map(v=>pic('maps/'+m.id+'-'+v+'.png')):[]
  let draw=()=>{let x=el.getContext('2d'),g={map:i,big:0,seed:5};x.drawImage(sky||bg,0,0,240,125);x.scale(240/SIZES[0].w,125/SIZES[0].h)
- for(let p of plan(g).list)for(let k=p.l;k<=p.r;k+=4){let [a,b]=slab(g,m,p,k),t=tex[p.v];if(t)x.drawImage(t,column(p,k)*(t.naturalWidth-3),0,3,t.naturalHeight,k,a,6,b-a);else{x.fillStyle='#713953';x.fillRect(k,a,6,b-a);x.fillStyle='#a5d94c';x.fillRect(k,a,6,18)}}}
+ for(let p of plan(g).list)for(let k=p.l;k<=p.r;k+=4){let [a,b]=slab(g,m,p,k),t=tex[p.v];if(t)x.drawImage(t,column(p,k)*(t.naturalWidth-3),0,3,t.naturalHeight,k,a,6,b-a);else{x.fillStyle='#713953';x.fillRect(k,a,6,b-a);x.fillStyle='#a5d94c';x.fillRect(k,a,6,18)}if(p.main&&deep(g,k)>12){let q=p.y-lift(g,p,k)+p.h*HARD;x.fillStyle=ROCK[i][1];x.fillRect(k,q,5,SIZES[0].h-q)}}}
  el.paint=()=>Promise.all([sky,...tex].filter(Boolean).map(im=>im.decode())).then(draw).catch(()=>{});return el})
 // Pembuka SS ala game fighting: layar gelap, pita miring, karakter masuk lalu melesat.
 function cutin(id,d,k){

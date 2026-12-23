@@ -39,7 +39,12 @@ a('s=shoot(10,45,30)');assert(a('var ys=s.frames.map(f=>f[0]).filter(Boolean).sl
 a('s=shoot(11,30,60)');assert(a('var gap=s.frames.filter(f=>f.length===2).map(f=>Math.hypot(f[0][0]-f[1][0],f[0][1]-f[1][1]));Math.max(...gap)>50&&gap.slice(20).some(g=>g<8)'))
 // Main berdua atau bertiga: tidak muncul terlalu dekat.
 for(let m=0;m<5;m++)for(let big of [0,1])for(let s=0;s<400;s++)assert(a(`(()=>{let q=spots({map:${m},big:${big},seed:${s},mode:'ffa'},2);return Math.abs(q[0][0]-q[1][0])>=(${big}?850:600)})()`),[m,big,s].join())
-for(let n=3;n<=6;n++)assert(a(`(()=>{for(let m=0;m<5;m++)for(let s=0;s<400;s++){let q=spots({map:m,big:${n%2},seed:s,mode:'ffa'},n=${n}).map(v=>v[0]);for(let i=0;i<n;i++)for(let j=0;j<i;j++)if(Math.abs(q[i]-q[j])<(n>4?110:180))return false}return true})()`.replace('n='+n,n).replace('(n>4','('+n+'>4').replace(/i<n/,'i<'+n)),'dempet '+n)
+for(let n=3;n<=6;n++)assert(a(`(()=>{for(let m=0;m<5;m++)for(let s=0;s<400;s++){let q=spots({map:m,big:${n>4||n%2?1:0},seed:s,mode:'ffa'},n=${n}).map(v=>v[0]);for(let i=0;i<n;i++)for(let j=0;j<i;j++)if(Math.abs(q[i]-q[j])<(n>4?110:180))return false}return true})()`.replace('n='+n,n).replace('(n>4','('+n+'>4').replace(/i<n/,'i<'+n)),'dempet '+n)
+// Spawn: tidak tertutup atap, mulai 4 pemain selalu ada yang di atas dan di bawah, 5-6 pemain renggang di map besar.
+for(let n=2;n<=6;n++)for(let big of n>4?[1]:[0,1]){let r=a(`(()=>{let near=0,all=0;for(let m=0;m<5;m++)for(let s=0;s<120;s++){let g={map:m,big:${big},seed:s*31+m,mode:'ffa'},L=plan(g).list,q=spots(g,${n}).map(([x,y])=>{let p=y<0?L[0]:L.find(p=>!p.main&&p.y-30===y&&x>=p.l&&x<=p.r);if(!p)return 0;return [x,p.y-lift(g,p,x),p.main]});if(q.some(v=>!v))return 'melayang '+m+' '+s;if(q.some(([x,y])=>L.some(o=>!o.main&&x>o.l&&x<o.r&&y-o.y>10&&y-o.y<185)))return 'atap '+m+' '+s;if(${n}>3&&new Set(q.map(v=>!!v[2])).size<2)return 'satu lantai '+m+' '+s;let d=1e9;q.forEach((v,i)=>q.forEach((o,j)=>{if(j<i)d=Math.min(d,Math.hypot(v[0]-o[0],v[1]-o[1]))}));all++;near+=d<250}return near/all})()`);assert(typeof r==='number'&&r<.03,[n,big,r].join())}
+// Pilar batu: tempat muncul selalu di atasnya, tidak bisa dihancurkan, dan di antara pilar tetap bisa jatuh. Bertiga: tidak ada yang di tengah, dan kursinya bergilir.
+for(let m=0;m<5;m++)for(let big of [0,1]){a(`make([0,1,2],${m*9+4},{map:${m},big:${big}});var spot=G.units[0].x;for(let y=200;y<H+60;y+=30)G.holes.push([spot,y,70]);terrain()`);assert(a('floorAt(spot,0)<H'),'pilar '+m);a('var thin=0;for(let x=60;x<W-60;x+=10)if(!deep(G,x-40)&&!deep(G,x+40)&&!deep(G,x))thin=x;if(thin)for(let y=100;y<H+60;y+=20)G.holes.push([thin,y,40]);terrain()');assert(a('thin>0&&floorAt(thin,0)>H'),'tipis '+m)}
+for(let n of [3,5])assert(a(`(()=>{let seat=Array(${n}).fill(0);for(let s=0;s<300;s++){let g={map:s%5,big:${n>4?1:0},seed:s,mode:'ffa'},q=spots(g,${n}).map(v=>v[0]),w=SIZES[g.big].w;if(q.some(x=>Math.abs(x-w/2)<w*.06||deep(g,x)<30))return false;seat[q.indexOf(q.slice().sort((a,b)=>a-b)[${n>>1}])]++}return Math.min(...seat)>300/${n}*.6})()`),'giliran tengah '+n)
 // Ultimate: cara kerjanya beda dari tembakan normal. Arahkan ke lawan dulu, lalu cek kejadiannya.
 const ult=(id,x=700)=>a(flat+`map.fill(1,350*W,600*W);G.units[1].x=${x};var B=[-1];for(let q=ANG[${id}][0];q<=ANG[${id}][1];q+=4)for(let p=20;p<=100;p+=4){Object.assign(active(),{id:${id},a:q,p,arm:1});let d=0;for(let b of simulate(active()).blasts)d+=b.dmg*reach(G.units[1],b);if(d>B[0])B=[d,q,p]}Object.assign(active(),{a:B[1],p:B[2],arm:1});var f=simulate(active()),before=copy(G),earth=map.slice();resolve(f);B[0]`)
 for(let id=0;id<a('heroes.length');id++){assert(ult(id)>=250,'ult '+id);assert(a('f.damage[1]>=225&&f.blasts.every((b,i)=>!i||b.t>=f.blasts[i-1].t)&&f.frames.length>f.blasts.at(-1).t&&f.frames.length<900'),'ult '+id)
@@ -89,12 +94,25 @@ a(flat+'var f={d:1,blasts:[{x:775,y:328,radius:40,dmg:200,push:0,mul:1}]};resolv
 a(flat+'G.units[1].x=1590;s=shoot(9,30,60)');assert(a('Math.max(...s.frames.map(f=>f.length))===3'))
 a(flat+'for(let x=745;x<771;x++)for(let y=325;y<350;y++)map[y*W+x]=2;var f={id:3,d:1,blasts:[{x:690,y:328,radius:50,dmg:200,push:82,mul:1}]};resolve(f)');assert(a('f.slam[1]>10&&f.damage[1]>250&&G.units[1].x<745'))
 a('$("result").close();due=now()+30000;'+flat+'onkeydown({key:"ArrowUp",target:{},preventDefault(){}});onkeyup({key:"ArrowUp"})');assert(a('active().a===46&&active().x===200&&active().move===70'))
+// Jalan: undakan kecil dan bibir kawah bisa dinaiki, tembok tinggi tidak. Di kawah curam mobil ikut miring, bukan datar.
+for(let [up,ok] of [[8,1],[13,1],[24,0]]){a(flat+`map.fill(0);for(let y=350;y<400;y++)map.fill(1,y*W,y*W+W);for(let y=350-${up};y<350;y++)map.fill(1,y*W+210,y*W+W);active().move=FUEL;walk(active(),1,30)`);assert.equal(a('active().x>212'),!!ok,'undakan '+up)}
+a(flat+'map.fill(1,350*W,600*W);cut(200,350,50);var u=active();u.x=200;u.y=floorAt(200,300);u.move=FUEL;walk(u,1,90)');assert(a('u.x>=250&&u.y<=350'),'keluar kawah')
+a('u.x=238;u.y=floorAt(238,300);u.d=1');assert(a('slope(u)>=35'),'miring kawah');a('u.d=-1');assert(a('slope(u)<=-35'));a('u.x=200;u.y=floorAt(200,300)');assert(a('Math.abs(slope(u))<4'))
+a(flat);
 a('for(let i=0;i<99;i++)tilt(1)');assert.equal(a('active().a'),80)
 a('onkeydown({key:"ArrowRight",target:{},preventDefault(){}});onkeyup({key:"ArrowRight"})');assert(a('active().x===212'))
 a('make([0,1]);due=0;var K=k=>({key:k,target:{},preventDefault(){}});onkeydown(K(" "))');a('charge-=950;fillUp()');assert(a('active().p>=55&&active().p<=58&&!film'))
 a('onkeydown(K("Escape"))');assert(a('!charge&&active().p===60&&!film'))
 a('onkeydown(K(" "));charge-=9999;onkeyup(K(" "))');assert(a('film&&film.end.units[0].p===100&&!charge'));a('settle()')
 a('onkeydown(K(" "));due=now()+100;fillUp()');assert(a('!!film'));a('settle()')
+{let r=client(),ok="{c:'ABC234',t:5,gone:0,h:'Ani<b>',n:2,mode:'ffa',map:-1,big:0,play:0}"
+ r(`listed(${ok})`);assert.equal(r('rooms.size+rooms.get("ABC234").h'),'1Anib')
+ r(`listed({...${ok},t:4,n:5})`);assert.equal(r('rooms.get("ABC234").n'),2)
+ for(let bad of ["c:'x\"><b>'","n:7","n:'2'","map:9","mode:'x'","play:2","t:'9'"])r(`listed({...${ok},c:'ABC235',${bad}})`);assert.equal(r('rooms.size'),1)
+ r(`listed({...${ok},t:6,gone:1})`);assert(!r('hallList(),$("roomList").innerHTML').includes('ABC234'))
+ r(`listed({...${ok},t:5})`);assert.equal(r('rooms.get("ABC234").gone'),1)
+ r('for(let i=0;i<80;i++)listed({c:"AAAA"+alphabet[i%31]+alphabet[i/31|0],t:1,gone:0,h:"",n:1,mode:"ffa",map:0,big:0,play:0})');assert.equal(r('rooms.size'),40)
+ r('localIds=[0,1,2,3,4];cfg.big=0;start(locals())');assert.equal(r('G.big'),1);r('localIds=[0,1,2,3];start(locals())');assert.equal(r('G.big'),0)}
 a('make([0,1]);due=now()-1;watch()');assert.equal(a('G.turn'),1)
 // Lobi lokal: acak tidak pernah kembar, ganti mode membereskan bentrok.
 for(let k=0;k<40;k++){a('localIds=[-1,-1,-1,-1,-1,-1];cfg.mode="ffa";begin()');assert.equal(a('new Set(G.units.map(u=>u.id)).size'),6)}
@@ -105,7 +123,7 @@ a('localIds=[0,1,2,3];pickLocal(0,2)');assert.equal(a('localIds.join()'),'2,1,0,
 assert(r('room.code==="TEST22"&&room.g===3&&seat()===1&&G.n===1&&playing'))}
 // Status di lobi harus diukur dari kode game yang sekarang.
 // Catatan skor dan sudden death.
-{a('due=0;omen=0;make([0,1],5,{map:0});G.units[1].hp=100;G.units[1].x=G.units[0].x+300;G.units[1].y=floorAt(G.units[1].x,0);var o=G.units[1],F;resolve(F={frames:[],id:0,d:1,fx:[],blasts:[{t:0,x:o.x,y:o.y-23,radius:40,dmg:300,push:0}]})');assert.equal(a('F.over.join()'),'0,200')
+{a('due=0;omen=0;make([0,1],5,{map:0});G.units[0].x=300;G.units[0].y=floorAt(300,0);G.units[1].hp=100;G.units[1].x=G.units[0].x+300;G.units[1].y=floorAt(G.units[1].x,0);var o=G.units[1],F;resolve(F={frames:[],id:0,d:1,fx:[],blasts:[{t:0,x:o.x,y:o.y-23,radius:40,dmg:300,push:0}]})');assert.equal(a('F.over.join()'),'0,200')
 assert.equal(a('G.st[0].slice(0,7).join()'),'100,1,1,1,1,300,0');assert(a('G.st[0][DIRT]>0&&G.st[1][TAKEN]===100&&okState(G,["a","b"])'))
 a('var bad=copy(G);bad.st[0][0]=-1');assert(a('!okState(bad,["a","b"])'));a('delete bad.st');assert(a('!okState(bad,["a","b"])'))
 a('make([0,1],5,{map:0});G.n=sdAt(G)-1');assert(a('!sudden()&&burnNow()===0&&heat()===1&&sdAt(G)===16'))
@@ -150,7 +168,7 @@ function online(loss,team){let seed=7,rnd=()=>(seed=seed*16807%2147483647)/21474
  // Keluarkan: hanya host, dan yang dikeluarkan tidak bisa balik diam-diam dengan identitas yang sama.
  {let save=C[0]('JSON.stringify(room.m)');C[0]('incoming(room,{k:"hi",f:"tamu",i:"q1",name:"Tamu",items:[0,3]})');if(ids.length<6){assert.equal(C[0]('room.m.length'),ids.length+1);C[1]('kick(room,"a")');assert(C[1]('room.m.some(x=>x[0]==="a")'));C[0]('kick(room,"tamu");incoming(room,{k:"hi",f:"tamu",i:"q2",name:"Tamu",items:[0,3]})');assert.equal(C[0]('JSON.stringify(room.m)'),save)}else assert.equal(C[0]('JSON.stringify(room.m)'),save);C[0]('kick(room,"a")');assert.equal(C[0]('JSON.stringify(room.m)'),save);C[0]('out=[]')}
  for(let i=1;i<ids.length;i++)click(i,1);
- if(team)C[0]('room.go=now()-1;watch()');else{C[0]('room.m[0][2]=0;$("start").onclick()')}assert(C[0]('playing'));pump();heal();assert(C.every(r=>r('playing&&seat()>=0&&G.units.every(u=>u.id>=0)')));if(team)assert(C.every(r=>r('G.big===0&&G.units.map(u=>u.tm).join().match(/^(0,1,0,1,0,1|1,0,1,0,1,0)$/)')))
+ if(team)C[0]('room.go=now()-1;watch()');else{C[0]('room.m[0][2]=0;$("start").onclick()')}assert(C[0]('playing'));pump();heal();assert(C.every(r=>r('playing&&seat()>=0&&G.units.every(u=>u.id>=0)')));if(team)assert(C.every(r=>r('G.big===(G.units.length>4?1:0)&&G.units.map(u=>u.tm).join().match(/^(0,1,0,1,0,1|1,0,1,0,1,0)$/)')))
  // Mulai dekat sudden death, supaya sebagian besar giliran diuji dengan damage 1,5x dan api.
  C[0]('G.n=sdAt(G)-5;pushState()');heal()
  for(let i=0;i<24&&!C[0]('over()');i++){C.forEach(r=>r('omen=0'));if(i===6)back();let t=C[0]('G.turn');assert.deepEqual(C.map(r=>r('can()')),ids.map(id=>id===C[0]('room.P[G.turn]')))

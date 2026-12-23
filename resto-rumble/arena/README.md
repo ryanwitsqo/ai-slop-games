@@ -33,6 +33,13 @@ Meteran SS terisi dari memberi damage (60%), menerima damage (70%), dan 8 tiap g
 - Efek pukulan (bar dua lapis, jeda PERFECT, guncangan, slow motion KO penutup) ada di `stage`, `frameOf`, dan `barFx` di view.js. Tidak memengaruhi hasil. Mati sendiri kalau perangkat meminta gerakan dikurangi.
 - Skor DMG menghitung HP yang benar-benar hilang, Best menghitung angka tembakan penuh.
 
+## Spawn, map, dan daftar room
+- `spots()` mencoba 160 susunan cermin lalu memilih yang paling renggang, ketinggiannya campur, dan tidak tertutup platform. Acaknya bilangan bulat supaya sama di semua browser.
+- Platform tiap map ada di `MAPS[].fly`, satuan 960 x 500, dicerminkan. 5-6 pemain selalu pakai map besar (`crowd`).
+- Pilar batu (`MAPS[].rock`, jarak dari tengah 0..1) tidak bisa hancur (nilai 5 di peta tanah). Pemain selalu muncul di atasnya. Di antara pilar tanah tetap tipis.
+- `walk` menaiki undakan sampai `STEP`, `slope` menelusuri permukaan sampai `TILT` derajat. Di layar mobil meluncur halus lewat `glide`.
+- Host Public mengumumkan room tiap 3 detik di satu topik bersama (`shout`), menu online mendengarkan (`roam`, `listed`). Room hilang dari daftar 11 detik setelah pengumuman terakhir. Daftarnya terbuka untuk umum. Private hanya lewat kode.
+
 ## Senjata
 Tiap senjata harus bisa dikenali dari geraknya saja: Oyen menerkam dari puncak, Bebek pecah tiga lalu bertemu lagi, Kapi menyedot (dorongan negatif), Bubu bergelombang, Mochi melompat tiga kali, Volt menyambar tegak, Pandan menyelam lalu menyembul, Lulu melayang, Olin menjatuhkan bon, Kang Uru bumerang. Pemain hanya mengatur sudut dan tenaga.
 STATS (bar) dan DEMO (preview tembakan) diukur dari simulasi asli. Setiap mengubah game.js jalankan `node work/ukur-status.cjs`. Balancing dicek dengan turnamen bot: `sh work/duel.sh arena/game.js 6`.
