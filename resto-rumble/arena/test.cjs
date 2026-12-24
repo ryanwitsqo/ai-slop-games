@@ -31,7 +31,7 @@ a('s=shoot(1,50,60);var i=s.frames.findIndex(f=>f.length===3)');assert(a('i>10&&
 a('s=shoot(5,20,50)');assert(a('Math.abs(s.blasts[0].x-s.frames[108][0][0])<3'));assert(a('shoot(5,20,70).blasts[0].x>s.blasts[0].x+150'))
 a(flat+'map.fill(1,350*W,600*W);s=shoot(6,60,80)');assert(a('var un=s.frames.flat().filter(b=>b[6]);s.blasts.length===1&&s.blasts[0].y<356&&un.length>8&&Math.max(...un.map(b=>b[1]))>375&&s.blasts[0].x>un[0][0]+30'))
 a(flat+'s=shoot(7,70,60)');assert(a('s.frames.length>120&&s.blasts.length===1'))
-a('s=shoot(8,60,75)');assert.equal(a('s.blasts.length'),6);assert(a('s.blasts.filter(b=>b.radius===27).length===5'))
+a('s=shoot(8,60,75)');assert.equal(a('s.blasts.length'),6);assert(a('s.blasts.filter(b=>b.push===6).length===5'))
 assert(a('!$("skill").onchange&&G.units.every(u=>!("m" in u))'))
 // Mekanik karakter berikutnya: bumerang balik arah, donat menggelinding, dua sumpit saling silang.
 a('s=shoot(9,30,60)');assert(a('var xs=s.frames.map(f=>f[0]?.[0]).filter(Number.isFinite);Math.max(...xs)-xs.at(-1)>40'))
@@ -40,6 +40,9 @@ a('s=shoot(11,30,60)');assert(a('var gap=s.frames.filter(f=>f.length===2).map(f=
 // Main berdua atau bertiga: tidak muncul terlalu dekat.
 for(let m=0;m<5;m++)for(let big of [0,1])for(let s=0;s<400;s++)assert(a(`(()=>{let q=spots({map:${m},big:${big},seed:${s},mode:'ffa'},2);return Math.abs(q[0][0]-q[1][0])>=(${big}?850:600)})()`),[m,big,s].join())
 for(let n=3;n<=6;n++)assert(a(`(()=>{for(let m=0;m<5;m++)for(let s=0;s<400;s++){let q=spots({map:m,big:${n>4||n%2?1:0},seed:s,mode:'ffa'},n=${n}).map(v=>v[0]);for(let i=0;i<n;i++)for(let j=0;j<i;j++)if(Math.abs(q[i]-q[j])<(n>4?110:180))return false}return true})()`.replace('n='+n,n).replace('(n>4','('+n+'>4').replace(/i<n/,'i<'+n)),'dempet '+n)
+// Ledakan: simulate tidak mengubah peta, serpihan kecil dan peti tanpa dudukan runtuh, kawah ikut damage, dan cabai berikutnya jatuh ke kawah yang sudah ada.
+a(flat+'for(let y=300;y<310;y++)map.fill(1,y*W+800,y*W+830);for(let y=325;y<350;y++)map.fill(2,y*W+900,y*W+926);cut(815,335,34);cut(913,375,40)');assert(a('!solid(815,302)&&!solid(913,328)&&solid(200,360)'))
+a(flat+'map.fill(1,350*W,600*W);G.units[1].x=1590;var was=map.slice();s=shoot(1,70,60)');assert(a('map.every((v,i)=>v===was[i])&&s.blasts.length===3&&s.blasts.every((b,i,l)=>b.radius===blastSize(1,b.dmg)&&(!i||b.t===l[0].t||Math.abs(b.x-l[0].x)>l[0].radius||b.y>l[0].y))'));assert(a('blastSize(0,300)>blastSize(0,100)+10'))
 // Spawn: tidak tertutup atap, mulai 4 pemain selalu ada yang di atas dan di bawah, 5-6 pemain renggang di map besar.
 for(let n=2;n<=6;n++)for(let big of n>4?[1]:[0,1]){let r=a(`(()=>{let near=0,all=0;for(let m=0;m<5;m++)for(let s=0;s<120;s++){let g={map:m,big:${big},seed:s*31+m,mode:'ffa'},L=plan(g).list,q=spots(g,${n}).map(([x,y])=>{let p=y<0?L[0]:L.find(p=>!p.main&&p.y-30===y&&x>=p.l&&x<=p.r);if(!p)return 0;return [x,p.y-lift(g,p,x),p.main,p]});if(q.some(v=>!v))return 'melayang '+m+' '+s;if(q.some(([x,y,,p])=>L.some(o=>!o.main&&o!==p&&x>o.l&&x<o.r&&y-o.y>10&&y-o.y<185)))return 'atap '+m+' '+s;if(${n}>3&&new Set(q.map(v=>!!v[2])).size<2)return 'satu lantai '+m+' '+s;let d=1e9;q.forEach((v,i)=>q.forEach((o,j)=>{if(j<i)d=Math.min(d,Math.hypot(v[0]-o[0],v[1]-o[1]))}));all++;near+=d<250}return near/all})()`);assert(typeof r==='number'&&r<.03,[n,big,r].join())}
 // Pilar batu: tempat muncul selalu di atasnya, tidak bisa dihancurkan, dan di antara pilar tetap bisa jatuh. Bertiga: tidak ada yang di tengah, dan kursinya bergilir.

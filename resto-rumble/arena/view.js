@@ -210,14 +210,14 @@ function stamp(){let im=art2('terrain'),w=W/2;core2={id:G.map,d:pixels(art2('inn
  for(let p of plan(G).list)for(let x=p.l;x<=p.r;x++){if(Math.min(x-p.l,p.r-x)>54)continue;let [a,b]=slab(G,0,p,x);for(let y=a+2;y<Math.min(b,H-2);y++){let i=y*W+x;if(!fresh[i-2]||!fresh[i+2]||!fresh[i+2*W])ink(i)}}
  c.putImageData(D,0,0);pure=layer(W,H);pure.getContext('2d').drawImage(ground,0,0)}
 // Lubang: tepi gelap (atau warna senjata), lalu isi tanah, lalu lukisan asli. Bagian inti tetap utuh.
-function gouge(x,y,r){let R=r+18,l=Math.max(0,Math.floor(x-R)),t=Math.max(0,Math.floor(y-R)),w=Math.min(W,Math.ceil(x+R))-l,h=Math.min(H,Math.ceil(y+R))-t;if(w<1||h<1)return
+function gouge(x,y,r,ruin){let R=r+18,E=ruin||[x,y,x,y],l=Math.max(0,Math.floor(Math.min(x-R,E[0]-2))),t=Math.max(0,Math.floor(Math.min(y-R,E[1]-2))),w=Math.min(W,Math.ceil(Math.max(x+R,E[2]+3)))-l,h=Math.min(H,Math.ceil(Math.max(y+R,E[3]+3)))-t;if(w<1||h<1)return
  let A=c.getImageData(l,t,w,h),a=A.data,b=pure.getContext('2d').getImageData(l,t,w,h).data,q=core2.d,dark=theme().rim,hot=BURN[scars[[G.seed,x,y,r].join()]],burn=hot&&[1,3,5].map(k=>parseInt(hot.slice(k,k+2),16)),rim=Array.from({length:12},(_,i)=>6+rand(x+i*7.3+r)*8)
- for(let j=0;j<h;j++)for(let i=0;i<w;i++){let X=l+i,Y=t+j,k=map[Y*W+X],o=(j*w+i)*4;if(!k){a[o+3]=0;continue}if(k===5){for(let z=0;z<4;z++)a[o+z]=b[o+z];continue}if(k!==1)continue
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){let X=l+i,Y=t+j,k=map[Y*W+X],o=(j*w+i)*4;if(!k){a[o+3]=0;continue}if(k===5){let d=Math.hypot(X-x,Y-y)/(r+9),f=d>=1?1:.38+.62*d*d;for(let z=0;z<3;z++)a[o+z]=Math.min(a[o+z],b[o+z]*f);continue}if(k!==1)continue
   let d=Math.hypot(X-x,Y-y)-r,s=((Math.atan2(Y-y,X-x)/6.2832+1)%1)*12,e=rim[Math.floor(s)%12]*(1-s%1)+rim[Math.ceil(s)%12]*(s%1);if(d<-1||d>e)continue
   let n=((Y&511)*512+(X&511))*4,f=d<2?0:.62+.38*clamp(d/e,0,1);for(let z=0;z<3;z++)a[o+z]=d<2?(burn?burn[z]:dark[z]):q[n+z]*f;a[o+3]=255}
  c.putImageData(A,l,t)}
-function punch([x,y,r,ice]){
- if(painted2()&&!ice)return gouge(x,y,r)
+function punch([x,y,r,ice],n){
+ if(painted2()&&!ice)return gouge(x,y,r,ruins[n])
  if(ice){let g=(j,k)=>map[k*W+j]===4;return spike(x,y,r,(j,k)=>{if(!g(j,k))return;let edge=!solid(j-2,k)||!solid(j+2,k)||!solid(j,k-2),q=(j-x)*1.4+(y-k)*.3;rect(j,k,1,1,edge?'#2f6d8c':q<-6?'#f2fdff':q<8?'#a9e6f7':'#6cc0dc')})}
  // Lubang ledakan. Hanya bagian sekitarnya yang digambar ulang.
  if(!G.map){for(let j=Math.max(0,Math.ceil(y-r));j<=Math.min(H-1,y+r);j++){let w=Math.sqrt(r*r-(y-j)**2),a=Math.ceil(x-w);c.clearRect(a,j,Math.floor(x+w)+1-a,1)}scar(x,y,r);return bare(x,y,r)}
@@ -244,6 +244,9 @@ function burst(b,time){
  let n=Math.min(46,Math.round(b.radius*.9));for(let i=0;i<n*3&&n>0;i++){let u=Math.floor(Math.random()*w),v=Math.floor(Math.random()*h),k=(v*w+u)*4;if(!px||px[k+3]<200)continue;n--
  let dx=x0+u-b.x,dy=y0+v-b.y,sp=1.5+Math.random()*4.5;chunks.push({x:x0+u,y:y0+v,vx:dx/r*sp*(b.push<0?-.5:1),vy:-Math.abs(sp)*(.7+Math.random()*.7)+dy/r,s:3+Math.random()*6,col:'rgb('+px[k]+','+px[k+1]+','+px[k+2]+')',a:Math.random()*6,at:time,life:700+Math.random()*700})}
  if(chunks.length>260)chunks.splice(0,chunks.length-260)}
+// Sisa tanah yang kehilangan pegangan: jatuh sebagai bongkahan, warnanya dari tanah yang masih tergambar.
+function crumble(time){if(!rubble.length)return;let g=ground.getContext('2d'),n=Math.min(40,6+rubble.length/40);for(let i=0;i<n;i++){let p=rubble[Math.floor(Math.random()*rubble.length)],x=p%W,y=(p-x)/W,q;try{q=g.getImageData(x,y,1,1).data}catch{return}if(!q||q[3]<200)continue
+ chunks.push({x,y,vx:(Math.random()-.5)*1.4,vy:Math.random()*1.2,s:4+Math.random()*7,col:'rgb('+q[0]+','+q[1]+','+q[2]+')',a:Math.random()*6,at:time,life:900+Math.random()*700})}}
 let chunkAt=0,hits=[],late=[] // late = tulisan akhir, digambar paling atas
 function drawChunks(time){let k=Math.min(3,(time-chunkAt)*.06);chunkAt=time
  chunks=chunks.filter(p=>{let f=(time-p.at)/p.life;if(f>=1||f<0)return false
@@ -263,8 +266,8 @@ function paint(){
  else{if(painted2())stamp();else for(let p of plan(G).list)for(let x=p.l;x<=p.r;x++){let t=tex[p.v],[a,b]=slab(G,m,p,x),row=PROFILE[m.id][p.v][Math.min(63,Math.floor(column(p,x)*64))],h=row[1]>row[0]?(b-a)*100/(row[1]-row[0]):p.h
  c.drawImage(t,Math.min(t.naturalWidth-1,column(p,x)*t.naturalWidth),0,1,t.naturalHeight,x,a-h*row[0]/100,1,h)}
  for(let i=0;i<map.length;i++)if(fresh[i]>1&&!(fresh[i]===5&&painted2()))chunk(i%W,Math.floor(i/W),fresh[i])}
- for(let h of applied)punch(h.split(',').map(Number))
- }else for(let h of dirty)punch(h)
+ applied.forEach((h,n)=>punch(h.split(',').map(Number),n))
+ }else dirty.forEach((h,n)=>punch(h,applied.length-dirty.length+n))
  dirty=[];painted=built;done=applied.slice();c=ctx
 }
 // Gambar ultimate tiap karakter, dimuat lebih dulu begitu karakternya ikut main.
@@ -538,7 +541,7 @@ let lastTurn='',fitAt=-1e9
 function draw(time){
  c=ctx;speed(time);if(time-fitAt>400){fitAt=time;fit()}c.setTransform?.(DENSE,0,0,DENSE,0,0);c.imageSmoothingEnabled=false
  let t=film?Math.floor(frameOf(time)):0,key=G.seed+'.'+G.map
- if(film)for(let b of film.blasts)if(t>=b.t&&!b.shown){b.shown=true;let h=b.hole===undefined?[b.x,b.y,b.radius]:b.hole;if(h&&!h[3]){burst({...b,x:h[0],y:h[1],radius:h[2]},time);scars[[G.seed,...h].join()]=film.id}for(let [i,d] of b.on||[])film.got[i]=(film.got[i]||0)+d,i!==G.turn&&jolt(d,time),hits.push({i,d,n:(film.count[i]=(film.count[i]||0)+1),at:time}),play('hit',.6,Math.min(2,.9+.1*film.count[i]));if(h)cut(...h);if(!b.quiet&&!play(b.radius>=50?'bigboom':'boom'+b.x%3,b.radius>=50?.42:.34,.92+(b.x%7)*.03))crash(clamp(b.radius/50,.4,1.3))}
+ if(film)for(let b of film.blasts)if(t>=b.t&&!b.shown){b.shown=true;let h=b.hole===undefined?[b.x,b.y,b.radius]:b.hole;if(h&&!h[3]){burst({...b,x:h[0],y:h[1],radius:h[2]},time);scars[[G.seed,...h].join()]=film.id}for(let [i,d] of b.on||[])film.got[i]=(film.got[i]||0)+d,i!==G.turn&&jolt(d,time),hits.push({i,d,n:(film.count[i]=(film.count[i]||0)+1),at:time}),play('hit',.6,Math.min(2,.9+.1*film.count[i]));if(h){cut(...h);crumble(time)}if(!b.quiet&&!play(b.radius>=50?'bigboom':'boom'+b.x%3,b.radius>=50?.42:.34,.92+(b.x%7)*.03))crash(clamp(b.radius/50,.4,1.3))}
  // PERFECT: berhenti sekejap tepat saat totalnya keluar.
  if(film&&t>=film.frames.length){if(!film.hitstop){film.hitstop=1;jolt(Math.max(0,...film.damage.filter((_,i)=>i!==G.turn)),time);if(film.big&&!calm&&t<film.frames.length+8){film.start+=130;film.freeze=time+130}}if(film.freeze>time)t=film.frames.length}
  barFx(time,t)

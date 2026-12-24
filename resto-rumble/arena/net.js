@@ -9,7 +9,7 @@ const keep=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStor
 let nick=clean(keep('sambal-nama')),kit=[0,3];try{let v=JSON.parse(keep('sambal-item'));if(okItems(v)&&v.length===2)kit=v}catch{}
 const nameOf=i=>room&&room.m.find(x=>x[0]===room.P[i])?.[4]||'P'+(i+1)
 const alphabet='ABCDEFGHJKMNPQRSTUVWXYZ23456789',randomId=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>alphabet[x%alphabet.length]).join('')
-const enc=new TextEncoder,KEY='sambal-arena14:'+(globalThis.location?.pathname||''),now=()=>performance.now(),int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
+const enc=new TextEncoder,KEY='sambal-arena15:'+(globalThis.location?.pathname||''),now=()=>performance.now(),int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
 const statusMsg=s=>$('status').textContent=s
 let due=0,cfg={mode:'ffa',map:-1,big:0,pub:keep('sambal-pub')==='0'?0:1},localIds=[0,1,2,3],localKit=[],who=0,peek=-1,lastMap=-1
 const left=()=>due?Math.max(0,due-now()):turnMs()
@@ -228,7 +228,7 @@ async function openNet(code,host,old){
  playing=!!(old?.g&&old.playing);if(playing){G=old.G;film=null;terrain();due=now()+turnMs()}
  statusMsg('Connecting…');sync();if(!playing)popup(true)
  let dig=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)))
- try{R.key=await crypto.subtle.importKey('raw',await dig('sambal-arena14-key:'+code),'AES-GCM',false,['encrypt','decrypt']);R.topic='sambal-arena/'+Array.from((await dig('sambal-arena14-topic:'+code)).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('')}
+ try{R.key=await crypto.subtle.importKey('raw',await dig('sambal-arena15-key:'+code),'AES-GCM',false,['encrypt','decrypt']);R.topic='sambal-arena/'+Array.from((await dig('sambal-arena15-topic:'+code)).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('')}
  catch{leaveRoom();popup(true);return statusMsg('This browser is not supported. Try the https link.')}
  if(R!==room)return
  for(let s of SERVERS)dial(R,s);R.timer=setInterval(()=>tick(R),1000)
@@ -265,7 +265,7 @@ async function tx(msg){let R=room;if(!R?.key)return
 // ---- Daftar room. Host Public mengumumkan room-nya tiap 3 detik di satu topik bersama, yang sedang di menu mendengarkan.
 // Isi pesan datang dari siapa saja, jadi semuanya diperiksa. Kunci topiknya ada di kode ini, jadi anggap daftar ini terbuka untuk umum.
 let hall=null,rooms=new Map,sign
-const hallKey=()=>sign??=(async()=>{let dig=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)));return {key:await crypto.subtle.importKey('raw',await dig('sambal-arena14-hall-key'),'AES-GCM',false,['encrypt','decrypt']),topic:'sambal-arena/'+Array.from((await dig('sambal-arena14-hall')).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('')}})()
+const hallKey=()=>sign??=(async()=>{let dig=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)));return {key:await crypto.subtle.importKey('raw',await dig('sambal-arena15-hall-key'),'AES-GCM',false,['encrypt','decrypt']),topic:'sambal-arena/'+Array.from((await dig('sambal-arena15-hall')).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('')}})()
 async function shout(R,gone){
  if(!R?.host||!gone&&R.cfg.pub===0)return
  let on=R.m.filter(([id])=>here(R,id)).length,msg={c:R.code,t:Date.now(),gone:gone?1:0,h:nick,n:on,mode:R.cfg.mode,map:R.cfg.map,big:R.cfg.big||crowd(on)?1:0,play:playing?1:0}
