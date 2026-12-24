@@ -21,7 +21,7 @@ let mudah=0;for(let a=lo+2;a<=hi-2;a+=2)for(let p=23;p<=97;p++){let s=0;for(let 
 E.x=99999;let land=(p,w)=>{WIND=w;let b=shoot(45,p).blasts;WIND=0;return b.length?b.reduce((s,q)=>s+q.x,0)/b.length:NaN},q=0,near=1e9;for(let p=20;p<=100;p++){let e=Math.abs(land(p,0)-1000);if(e<near){near=e;q=p}}
 let geser=(Math.abs(land(q,3)-land(q,0))+Math.abs(land(q,-3)-land(q,0)))/2
 // Contoh tembakan untuk preview di pilih karakter: posisi peluru tiap 3 frame, relatif ke penembak.
-let [da,dp]=[[50,72],[62,72],[50,78],[40,40],[45,45],[25,50],[55,78],[65,80],[45,68],[28,56]][id],z=shoot(da,dp).blasts;E.x=(id===8?z[2]:z.at(-1)).x;let g0=shoot(da,dp),ex=E.x
+let [da,dp]=[[50,72],[62,72],[50,78],[40,40],[45,45],[25,50],[55,78],[65,80],[45,68],[28,56],[60,62],[35,50]][id],z=shoot(da,dp).blasts;E.x=(id===8?z[2]:z.at(-1)).x;let g0=shoot(da,dp),ex=E.x
 let demo={e:ex-300,f:g0.frames.filter((_,i)=>i%3===0).map(q=>q.flatMap(b=>[round(b[0]-300),round(600-b[1])])),b:g0.blasts.map(b=>[b.t,b.x-300,600-b.y,b.radius])};G.turn=0;G.units.forEach(o=>o.hp=HPMAX);resolve(g0);demo.m=round(E.x-ex)
 Object.assign(out,{demo,nama:heroes[id][0],damage,area,mudah:round(mudah*100),push:round(push),geser:round(geser),bidik:a+'/'+p})`,x)
 console.log(JSON.stringify(out))

@@ -6,7 +6,7 @@ const pics=Array.from({length:heroes.length*3},(_,i)=>pic('heroes/'+i+'.png')),f
 const ssArt=(k,id)=>pic('ss/'+k+'-'+id+'.webp'),efek=(k,id)=>pic('efek/'+k+'-'+id+'.webp'),itemPic=i=>pic('ss/item-'+i+'.png'),itemTag=i=>'<img class=ico src="'+url('ss/item-'+i+'.png')+'" alt="">'
 // Pilih frame dari daftar durasi, k = 0..1.
 const beatAt=(list,k)=>{let left=k*list.reduce((a,b)=>a+b);for(let i=0;i<list.length;i++)if((left-=list[i])<0)return i;return list.length-1}
-const TEAM=['Red','Blue'],TCOL=['#ff7a6b','#6fb2ff'],HIGH=[66,55,62,65,67,61,61,72,64,64],GUN=[22,17,28,30,26,21,27,30,26,26]
+const TEAM=['Red','Blue'],TCOL=['#ff7a6b','#6fb2ff'],HIGH=[66,55,62,65,67,61,61,72,64,64,62,62],GUN=[22,17,28,30,26,21,27,30,26,26,26,26],GRIP={10:[16,14.5],11:[5,15.5]}
 let c=ctx,ac,sound=true,room=null,playing=true,lastFrame=-1,seenEnd,hurt=[],pops=[],cam={x:0,y:0},look=null,grab=null,rest=null,lastN=-1
 // Pemain mengendalikan mobilnya: kamera kembali ke dia.
 const focus=()=>{look=rest=null}
@@ -20,7 +20,7 @@ let songs=true
  let set=()=>{sound=n<2;songs=n<1;$('sound').textContent=names[n]||names[n=0];try{localStorage.setItem('rr:sound',n)}catch{}}
  set();$('sound').onclick=()=>{n=(n+1)%3;set()}}
 // Suara dari art/audio (semuanya CC0, sumber di art/audio/SUMBER.md). Selama belum termuat, bunyi buatan kode yang dipakai.
-const SOUNDS=['boom0','boom1','boom2','bigboom','launch','shot','cannon','laser','pop','bounce','hit','perfect','ko','item','ult','void','cage','fall','turn','click','win'],SONGS={lobby:['lobby.mp3',.2],battle:['battle.m4a',.15]},SHOTS=['launch','shot','cannon','cannon','shot','laser','cannon','pop','shot','launch']
+const SOUNDS=['boom0','boom1','boom2','bigboom','launch','shot','cannon','laser','pop','bounce','hit','perfect','ko','item','ult','void','cage','fall','turn','click','win'],SONGS={lobby:['lobby.mp3',.2],battle:['battle.m4a',.15]},SHOTS=['launch','shot','cannon','cannon','shot','laser','cannon','pop','shot','launch','pop','cannon']
 let bank=null,song=null
 function loadAudio(){if(bank||!ac)return;bank={};let get=(k,f)=>fetch(url('audio/'+f)).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((y,n)=>ac.decodeAudioData(b,y,n))).then(b=>{bank[k]=b}).catch(()=>{});for(let k of SOUNDS)get(k,k+'.wav');for(let k in SONGS)get(k,SONGS[k][0])}
 function play(k,vol=.3,rate=1,delay=0){if(!ac||!sound)return true;if(!bank?.[k])return false;let s=ac.createBufferSource(),g=ac.createGain();s.buffer=bank[k];s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);g.connect(out());s.start(ac.currentTime+delay);return true}
@@ -61,7 +61,9 @@ function sfx(id){play(SHOTS[id]||'shot',.32,.94+Math.random()*.12)
  if(id===6){tone(90,30,.6,'square',0,.2);tone(200,45,.3,'triangle',0,.25)}
  if(id===7)for(let j=0;j<3;j++)tone(420+j*160,820+j*160,.12,'sine',j*.09,.14)
  if(id===8){for(let j=0;j<6;j++)tone(700+j%2*90,640,.04,'square',j*.045,.06);tone(1568,1560,.4,'sine',.3,.12)}
- if(id===9)for(let j=0;j<5;j++)tone(520+j*60,900+j*60,.1,'triangle',j*.09,.12)}
+ if(id===9)for(let j=0;j<5;j++)tone(520+j*60,900+j*60,.1,'triangle',j*.09,.12)
+ if(id===10){tone(1500,260,.3,'sawtooth',0,.05);for(let j=0;j<4;j++)tone(300+j%2*120,170,.07,'sine',.1+j*.11,.14)}
+ if(id===11){tone(1250,1230,.35,'triangle',0,.1);tone(1870,1850,.25,'sine',.02,.08);tone(140,60,.3,'square',0,.12)}}
 // Jeda pembuka SS, dalam milidetik.
 const INTRO=1500,intro=()=>film&&now()<film.start
 const power1=()=>{if(play('ult',.4))return;tone(90,900,.9,'sawtooth',0,.08);tone(180,1800,.9,'triangle',.1,.09);tone(1800,300,.35,'square',.95,.08)}
@@ -72,7 +74,8 @@ const stick=e=>e>=0?'<span class=st style="background-position:'+e*20+'% 0"></sp
 function pop(i,txt,e){pops[i]={txt,e,until:now()+2600};sync();setTimeout(sync,2650)}
 function sync(){
  let u=active(),h=heroes[u.id],ok=can(),R=room,me=seat()
- for(let o of G.units){ssArt('cutin',o.id);ssArt('blast',o.id);for(let k of ['flight3','trail','hit3'])peluru(k,o.id);for(let k of ['muzzle','hit','ssflight','bit'])efek(k,o.id);pic('kena/'+o.id+'.webp');for(let k of ULTPICS[o.id]||[])pic('efek/ult-'+k+'.webp');if(o.id===0)efek('flight2',0);if(o.id===6)efek('dive',6)}
+ for(let k of BAHAN[MAPS[G.map].id]||[])pic('tanah/serpihan-'+k+'.webp')
+ for(let o of G.units){if(BEKAS.includes(o.id))pic('tanah/bekas-'+o.id+'.webp');ssArt('cutin',o.id);ssArt('blast',o.id);for(let k of ['flight3','trail','hit3'])peluru(k,o.id);for(let k of ['muzzle','hit','ssflight','bit'])efek(k,o.id);pic('kena/'+o.id+'.webp');for(let k of ULTPICS[o.id]||[])pic('efek/ult-'+k+'.webp');for(let k of ANIM[o.id]||[])pic('anim/'+k+'-'+o.id+'.webp');if(o.id===0)efek('flight2',0);if(o.id===6)efek('dive',6)}
  $('roster').innerHTML=G.units.map((o,i)=>{let away=R&&playing&&(R.host?!here(R,R.P[i]):R.off.includes(R.P[i])),hit=hurt[i]>now()
  let seatName=R?nameOf(i):'P'+(i+1)
  return '<div class="unit '+(i===G.turn?'on':'')+(o.hp?'':' ko')+'" style="color:'+colorOf(o)+'">'+(hit?'<span class="face hurt hf'+o.id+'"></span>':face(o.id))+'<div><p><strong>'+seatName+(i===me?' (you)':'')+'</strong><small>'+(pops[i]?.until>now()?'<em class=pop>'+stick(pops[i].e)+pops[i].txt+'</em>':heroes[o.id][0]+(o.sh?' 🛡️':'')+(away?' ⚠':''))+'</small><b>'+(o.hp||'KO')+'</b></p><i class=hp><s style="width:'+(bars[i]?.ghost??o.hp)/HPMAX*100+'%"></s><u style="width:'+(bars[i]?.now??o.hp)/HPMAX*100+'%"></u></i><i class="ssbar'+(o.ss>=100?' full':'')+'"><u style="width:'+o.ss+'%"></u></i></div></div>'}).join('')
@@ -82,7 +85,7 @@ function sync(){
  $('av').textContent=aim(u)+'°';[$('angle').min,$('angle').max]=ANG[u.id];$('angle').value=u.a;gauge()
  $('steps').textContent='Fuel '+u.move;$('place').textContent=MAPS[G.map].name+(G.big?' · Big':'')
  put('tools',btn('ss-1',u.arm===1,!ok||!canUse(u,'ss'),'<span class=slot>★</span><span>'+(u.ss>=100?SS[u.id][0]:'SS '+u.ss+'%')+'</span>','ss'+(u.ss>=100?' full':''))+u.it.map(i=>btn('i-'+i,false,!ok||!canUse(u,'i'+i),'<span class=slot>'+itemTag(i)+'</span><span>'+ITEMS[i][1]+'</span>')).join('')+(u.arm>1?'<strong class=armed>'+itemTag(u.arm-2)+' '+ITEMS[u.arm-2][1]+' ON</strong>':''))
- for(let id of ['angle','fire','left','right','flip'])$(id).disabled=!ok||(!u.move&&['left','right'].includes(id))
+ for(let id of ['angle','fire','left','right','flip'])$(id).disabled=!ok||!u.move&&(id==='left'&&u.d<0||id==='right'&&u.d>0)
  $('mode').textContent=R?'Room '+R.code+' · '+(!connected(R)?'Connecting…':!playing?'Lobby':me<0?'Watching, you join next round':'You are P'+(me+1)):G.units.length+' players · '+(G.mode==='team'?'Team Battle':'Free for All')
  $('local').disabled=!!R;clock();save();chatPlace();if($('box').open)lobby()
  if(over()&&!film&&playing){
@@ -123,7 +126,7 @@ $('fire').onclick=e=>{if(!e.detail&&!charge)request('fire')}
 $('fire').oncontextmenu=e=>e.preventDefault()
 // Tahan tombol atau A/D untuk terus bergerak.
 let holding
-const halt=()=>{clearInterval(holding);holding=0},repeat=(f,ms)=>{halt();f();holding=setInterval(()=>can()?f():halt(),ms)},hold=k=>repeat(()=>active().move&&!charge?request(k):0,130)
+const halt=()=>{clearInterval(holding);holding=0},repeat=(f,ms)=>{halt();f();holding=setInterval(()=>can()?f():halt(),ms)},turned=k=>active().d===(k==='left'?-1:1),hold=k=>repeat(()=>(active().move||!turned(k))&&!charge?request(k):0,130) // bensin habis: panah tetap bisa membalik arah
 function tilt(d){if(!can())return;touch();focus();active().a=clamp(active().a+d,...ANG[active().id]);sync()}
 for(let key of ['left','right']){$(key).onpointerdown=e=>{e.preventDefault();hold(key)};$(key).onclick=e=>{if(!e.detail)request(key)};$(key).oncontextmenu=e=>e.preventDefault()}
 onpointerup=()=>{halt();release()}
@@ -211,11 +214,15 @@ function stamp(){let im=art2('terrain'),w=W/2;core2={id:G.map,d:pixels(art2('inn
  c.putImageData(D,0,0);pure=layer(W,H);pure.getContext('2d').drawImage(ground,0,0)}
 // Lubang: tepi gelap (atau warna senjata), lalu isi tanah, lalu lukisan asli. Bagian inti tetap utuh.
 function gouge(x,y,r,ruin){let R=r+18,E=ruin||[x,y,x,y],l=Math.max(0,Math.floor(Math.min(x-R,E[0]-2))),t=Math.max(0,Math.floor(Math.min(y-R,E[1]-2))),w=Math.min(W,Math.ceil(Math.max(x+R,E[2]+3)))-l,h=Math.min(H,Math.ceil(Math.max(y+R,E[3]+3)))-t;if(w<1||h<1)return
- let A=c.getImageData(l,t,w,h),a=A.data,b=pure.getContext('2d').getImageData(l,t,w,h).data,q=core2.d,dark=theme().rim,hot=BURN[scars[[G.seed,x,y,r].join()]],burn=hot&&[1,3,5].map(k=>parseInt(hot.slice(k,k+2),16)),rim=Array.from({length:12},(_,i)=>6+rand(x+i*7.3+r)*8)
+ let A=c.getImageData(l,t,w,h),a=A.data,b=pure.getContext('2d').getImageData(l,t,w,h).data,q=core2.d,dark=theme().rim,rim=Array.from({length:12},(_,i)=>6+rand(x+i*7.3+r)*8)
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){let X=l+i,Y=t+j,k=map[Y*W+X],o=(j*w+i)*4;if(!k){a[o+3]=0;continue}if(k===5){let d=Math.hypot(X-x,Y-y)/(r+9),f=d>=1?1:.38+.62*d*d;for(let z=0;z<3;z++)a[o+z]=Math.min(a[o+z],b[o+z]*f);continue}if(k!==1)continue
   let d=Math.hypot(X-x,Y-y)-r,s=((Math.atan2(Y-y,X-x)/6.2832+1)%1)*12,e=rim[Math.floor(s)%12]*(1-s%1)+rim[Math.ceil(s)%12]*(s%1);if(d<-1||d>e)continue
-  let n=((Y&511)*512+(X&511))*4,f=d<2?0:.62+.38*clamp(d/e,0,1);for(let z=0;z<3;z++)a[o+z]=d<2?(burn?burn[z]:dark[z]):q[n+z]*f;a[o+3]=255}
- c.putImageData(A,l,t)}
+  let n=((Y&511)*512+(X&511))*4,f=d<2?0:.62+.38*clamp(d/e,0,1);for(let z=0;z<3;z++)a[o+z]=d<2?dark[z]:q[n+z]*f;a[o+3]=255}
+ c.putImageData(A,l,t);tempel(x,y,r)}
+// Bekas khas senjata: gambar cincin 192 px dengan lubang 96 px, diskalakan ke kawah dan hanya menempel di tanah.
+const BEKAS=[1,4,5,7,8,10,11]
+function tempel(x,y,r){let id=scars[[G.seed,x,y,r].join()];if(r<11||!BEKAS.includes(id))return;let im=pic('tanah/bekas-'+id+'.webp');if(!im.ok)return
+ c.save();c.globalCompositeOperation='source-atop';c.drawImage(im,Math.floor(rand(x*3+y*7)*4)*192,0,192,192,x-r*2,y-r*2,r*4,r*4);c.restore()}
 function punch([x,y,r,ice],n){
  if(painted2()&&!ice)return gouge(x,y,r,ruins[n])
  if(ice){let g=(j,k)=>map[k*W+j]===4;return spike(x,y,r,(j,k)=>{if(!g(j,k))return;let edge=!solid(j-2,k)||!solid(j+2,k)||!solid(j,k-2),q=(j-x)*1.4+(y-k)*.3;rect(j,k,1,1,edge?'#2f6d8c':q<-6?'#f2fdff':q<8?'#a9e6f7':'#6cc0dc')})}
@@ -238,20 +245,46 @@ function scar(x,y,r){
  for(let k=0;k<5;k++){let a=rand(x*3+k)*6.283,px=x+Math.cos(a)*(r+4),py=y+Math.sin(a)*(r+4);for(let s=0;s<9+rand(y+k)*9;s++){a+=(rand(x+s*5+k)-.5)*.9;px+=Math.cos(a)*1.5;py+=Math.sin(a)*1.5;if(solid(px,py))rect(Math.floor(px),Math.floor(py),2,2,hot&&who===5?hot:'#1d1430')}}}
 // Bongkahan tanah: diambil dari warna tanah yang benar-benar hancur, terlempar, memantul sekali, lalu hilang.
 let chunks=[],scars={}
+// Bahan tanah: jembatan tipis tiap map beda dari daratannya. Menentukan bunyi pecahnya.
+const stuff=(x,y)=>{let m=MAPS[G.map].id,thin=!deep(G,x);return m==='port'?(thin?'kayu':'karang'):m==='neon'?(thin?'kaca':'genteng'):m==='aurora'?(thin&&y>H*.55?'tulang':'es'):m==='cake'?(thin?'wafer':'krim'):'batu-lava'}
+const BAHAN={bara:['batu-lava'],aurora:['es','tulang'],port:['kayu','karang'],neon:['kaca','genteng'],cake:['wafer','krim']}
+const CRACK={kaca:()=>{for(let j=0;j<6;j++)tone(2100+Math.random()*2600,1500,.12+Math.random()*.2,'triangle',j*.035,.05)},kayu:()=>{for(let j=0;j<3;j++)tone(420-j*70,120,.06,'square',j*.05,.07)},es:()=>{for(let j=0;j<3;j++)tone(1700+j*420,900,.09,'triangle',j*.04,.04)},tulang:()=>{for(let j=0;j<2;j++)tone(760,340,.05,'square',j*.06,.05)}}
+function spill(x,y,time,vx,vy,s){let q;try{q=ground.getContext('2d').getImageData(clamp(Math.floor(x),0,W-1),clamp(Math.floor(y),0,H-1),1,1).data}catch{return}if(q&&q[3]>200)chunks.push({sx:x,sy:y,x,y:y-6,vx,vy,s,col:'rgb('+q[0]+','+q[1]+','+q[2]+')',a:Math.random()*6,at:time,life:500+Math.random()*500})}
 function burst(b,time){
  let g=ground.getContext('2d'),r=Math.ceil(b.radius),x0=Math.max(0,Math.floor(b.x-r)),y0=Math.max(0,Math.floor(b.y-r)),w=Math.min(W-x0,2*r),h=Math.min(H-y0,2*r);if(w<1||h<1)return
  let px;try{px=g.getImageData(x0,y0,w,h).data}catch{return}
+ let kind=stuff(b.x,b.y),any=false;for(let k=3;k<px.length&&!any;k+=404)any=px[k]>200;if(any&&!b.quiet)CRACK[kind]?.()
  let n=Math.min(46,Math.round(b.radius*.9));for(let i=0;i<n*3&&n>0;i++){let u=Math.floor(Math.random()*w),v=Math.floor(Math.random()*h),k=(v*w+u)*4;if(!px||px[k+3]<200)continue;n--
- let dx=x0+u-b.x,dy=y0+v-b.y,sp=1.5+Math.random()*4.5;chunks.push({x:x0+u,y:y0+v,vx:dx/r*sp*(b.push<0?-.5:1),vy:-Math.abs(sp)*(.7+Math.random()*.7)+dy/r,s:3+Math.random()*6,col:'rgb('+px[k]+','+px[k+1]+','+px[k+2]+')',a:Math.random()*6,at:time,life:700+Math.random()*700})}
+ let dx=x0+u-b.x,dy=y0+v-b.y,sp=1.5+Math.random()*4.5;chunks.push({sx:x0+u,sy:y0+v,x:x0+u,y:y0+v,vx:dx/r*sp*(b.push<0?-.5:1),vy:-Math.abs(sp)*(.7+Math.random()*.7)+dy/r,s:3+Math.random()*6,col:'rgb('+px[k]+','+px[k+1]+','+px[k+2]+')',a:Math.random()*6,at:time,life:700+Math.random()*700})}
  if(chunks.length>260)chunks.splice(0,chunks.length-260)}
 // Sisa tanah yang kehilangan pegangan: jatuh sebagai bongkahan, warnanya dari tanah yang masih tergambar.
 function crumble(time){if(!rubble.length)return;let g=ground.getContext('2d'),n=Math.min(40,6+rubble.length/40);for(let i=0;i<n;i++){let p=rubble[Math.floor(Math.random()*rubble.length)],x=p%W,y=(p-x)/W,q;try{q=g.getImageData(x,y,1,1).data}catch{return}if(!q||q[3]<200)continue
- chunks.push({x,y,vx:(Math.random()-.5)*1.4,vy:Math.random()*1.2,s:4+Math.random()*7,col:'rgb('+q[0]+','+q[1]+','+q[2]+')',a:Math.random()*6,at:time,life:900+Math.random()*700})}}
+ chunks.push({sx:x,sy:y,x,y,vx:(Math.random()-.5)*1.4,vy:Math.random()*1.2,s:4+Math.random()*7,col:'rgb('+q[0]+','+q[1]+','+q[2]+')',a:Math.random()*6,at:time,life:900+Math.random()*700})}}
 let chunkAt=0,hits=[],late=[] // late = tulisan akhir, digambar paling atas
+// Serpihan: potongan bersudut dari lukisan tanah di titik asalnya.
+function shard({s,col,sx,sy},f){if(s>5.5){let im=pic('tanah/serpihan-'+stuff(sx,sy)+'.webp'),w=s*3.6;if(im.ok)return sheet(im,8,Math.floor(rand(sx*5+sy)*8),48,48,-w/2,-w/2,w,w)}
+ let z=s*1.5,q=[[-.5,-.2],[-.1,-.5],[.5,-.25],[.4,.4],[-.25,.5]],way=o=>{c.beginPath();q.forEach(([x,y],i)=>c[i?'lineTo':'moveTo'](x*z*o,y*z*o));c.closePath()}
+ c.fillStyle='#1d1430';way(1.25);c.fill();c.fillStyle=col;way(1);c.fill();if(pure&&painted2()){way(1);c.clip();c.drawImage(pure,clamp(Math.round(sx-z/2),0,W-z),clamp(Math.round(sy-z/2),0,H-z),z,z,-z/2,-z/2,z,z)}}
 function drawChunks(time){let k=Math.min(3,(time-chunkAt)*.06);chunkAt=time
  chunks=chunks.filter(p=>{let f=(time-p.at)/p.life;if(f>=1||f<0)return false
  p.vy+=.26*k;let ny=p.y+p.vy*k;if(p.vy>0&&solid(p.x,ny)){if(p.hit)p.vx=p.vy=0;else{p.hit=1;p.vy*=-.35;p.vx*=.5}ny=p.y}
- p.x+=p.vx*k;p.y=ny;p.a+=p.vx*.08*k;c.save();c.globalAlpha=Math.min(1,(1-f)*3);c.translate(p.x,p.y);c.rotate(p.a);rect(-p.s/2-1,-p.s/2-1,p.s+2,p.s+2,'#1d1430');rect(-p.s/2,-p.s/2,p.s,p.s,p.col);c.restore();return true})}
+ p.x+=p.vx*k;p.y=ny;p.a+=p.vx*.08*k;c.save();c.globalAlpha=Math.min(1,(1-f)*3);c.translate(p.x,p.y);c.rotate(p.a);shard(p,f);c.restore();return true})}
+const lorong=layer(1,1)
+// Galian Pandan: lorong gelap di belakang jangkar, dan permukaan tanah asli yang terangkat mulus lalu turun lagi.
+function burrow(t,time){let F=film.frames,E=[],now=Math.min(t,F.length-1);for(let j=Math.max(0,t-70);j<=now;j++)F[j].forEach((z,n)=>{if(z[6])(E[n]??=[]).push([z[0],z[1],t-j])})
+ for(let P of E){if(!P||P.length<2)continue
+  // Lorong: gambar isi tanah (inner) yang digelapkan, dipotong ke tanah yang masih ada.
+  let X0=Math.max(0,Math.floor(Math.min(...P.map(p=>p[0]))-20)),Y0=Math.max(0,Math.floor(Math.min(...P.map(p=>p[1]))-20)),w=Math.min(W,Math.ceil(Math.max(...P.map(p=>p[0]))+20))-X0,h=Math.min(H,Math.ceil(Math.max(...P.map(p=>p[1]))+20))-Y0,im=painted2()&&art2('inner')
+  if(w>0&&h>0){if(lorong.width<w||lorong.height<h){lorong.width=Math.max(w,lorong.width);lorong.height=Math.max(h,lorong.height)}
+   let g=lorong.getContext('2d');g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,lorong.width,lorong.height);g.lineCap='round';g.strokeStyle='#000'
+   for(let j=1;j<P.length;j++){let q=1-P[j][2]/70,[a,b]=P[j-1],[d,e]=P[j];if(q<=0||Math.hypot(d-a,e-b)>60)continue;g.lineWidth=22*Math.min(1,q*1.6);g.beginPath();g.moveTo(a-X0,b-Y0);g.lineTo(d-X0,e-Y0);g.stroke()}
+   g.globalCompositeOperation='source-atop';if(im&&im.ok)for(let u=-(X0%512);u<w;u+=512)for(let v=-(Y0%512);v<h;v+=512)g.drawImage(im,u,v);g.globalAlpha=.5;g.fillStyle='rgb('+theme().rim+')';g.fillRect(0,0,w,h);g.globalAlpha=1
+   g.globalCompositeOperation='destination-in';g.drawImage(ground,-X0,-Y0);c.drawImage(lorong,0,0,w,h,X0,Y0,w,h)}
+  // Tinggi gundukan per kolom 3 piksel: naik cepat saat jangkar lewat, turun pelan, melebar halus ke samping.
+  let hump={},rapat=P.flatMap(([x,y,a],j)=>{let o=P[j+1],n=o&&Math.hypot(o[0]-x,o[1]-y)<60?Math.ceil(Math.abs(o[0]-x)/2)||1:1;return Array.from({length:n},(_,i)=>o?[x+(o[0]-x)*i/n,y+(o[1]-y)*i/n,a-i/n]:[x,y,a])});for(let [x,y,age] of rapat){let up=age<7?Math.sin(age/7*Math.PI/2):Math.cos(Math.min(1,(age-7)/60)*Math.PI/2);for(let v=-24;v<=24;v+=2){let k=Math.round((x+v)/2),h=13*up*Math.cos(v/25*Math.PI/2)**2;let z=hump[k]??=[0,1e9,99];if(h>z[0]){z[0]=h;z[2]=age}if(Math.abs(v)<13)z[1]=Math.min(z[1],y)}}
+  for(let k in hump){let [h,y,age]=hump[k],X=k*2;if(y>1e8)y=hump[k-6]?.[1]<1e8?hump[k-6][1]:hump[+k+6]?.[1]??1e9;if(y>1e8)continue;if(h<.6||X<2||X>W-4)continue;let top=Math.floor(y);while(top>y-170&&solid(X,top))top--;if(y-top<4||y-top>=170)continue;top++;let tebal=Math.min(30,Math.floor(y-top-10));if(tebal<5)continue;c.drawImage(ground,X,top-2,2,tebal,X,top-2-h,2,tebal+h)}
+  // Tanah terlempar dan debu di atas kepala jangkar.
+  let [x,y,age]=P.at(-1);if(!age&&t!==lastFrame){let top=Math.floor(y);while(top>y-170&&solid(x,top))top--;if(y-top<170)for(let n=0;n<3;n++)spill(x+(Math.random()-.5)*26,top+4,time,(Math.random()-.5)*2.6,-1.6-Math.random()*2.4,2+Math.random()*4)}}}
 // painted/done: tanah dan lubang yang sudah ada di kanvas, supaya tiap tembakan cukup menggambar lubang barunya.
 let painted='',done=[]
 function paint(){
@@ -271,7 +304,7 @@ function paint(){
  dirty=[];painted=built;done=applied.slice();c=ctx
 }
 // Gambar ultimate tiap karakter, dimuat lebih dulu begitu karakternya ikut main.
-const ULTPICS={0:['mark','claw'],1:['lava'],2:['void','coco'],3:['wave'],5:['cloud','bolt'],7:['cage'],8:['bill']}
+const ULTPICS={0:['mark','claw'],1:['lava'],2:['void','coco'],3:['wave'],5:['cloud','bolt'],7:['cage'],8:['bill'],10:['moon','drop','splash'],11:['stage','rocket','rice','mic','ajudan','antek','slam','shout','dance','glasses']}
 for(let k of ['dmg-putih','dmg-emas','txt-hit','txt-total','txt-perfect','txt-ko','txt-nabrak'])pic('efek/'+k+'.webp')
 // Angka damage dan tulisan pertarungan dari gambar. y = garis bawah tulisan. Selama gambarnya belum termuat, false (pemanggil memakai label biasa).
 const TXT={hit:[1,192,80],total:[1,224,80],perfect:[6,448,128],sudden:[6,576,128],ko:[1,224,112],nabrak:[1,288,80]}
@@ -305,7 +338,7 @@ function meter(o){
 }
 // Reaksi kena, beda per senjata penembak. Hanya tampilan, tidak mengubah aturan. RX = [goyang, miring, lompat] mobil yang kena.
 let kena=[]
-const RX=[[9,.18,18],[10,.12,30],[4,.7,8],[14,.1,20],[1,.02,4],[12,.06,10],[5,.3,62],[4,.14,44],[6,.2,16],[7,.55,28]]
+const RX=[[9,.18,18],[10,.12,30],[4,.7,8],[14,.1,20],[1,.02,4],[12,.06,10],[5,.3,62],[4,.14,44],[6,.2,16],[7,.55,28],[6,.12,12],[10,.3,30]]
 const TINT={1:'sepia(1) saturate(5) hue-rotate(-35deg)',4:'sepia(1) saturate(4) hue-rotate(155deg) brightness(1.25)',5:'invert(1)'}
 // Strip 8 frame 192x192, pusat mobil di (96,104). Dua frame muncul cepat, puncaknya ditahan, lalu menghilang.
 const react=(id,x,y,k)=>sheet(pic('kena/'+id+'.webp'),8,beatAt([80,90,250,250,250,230,190,160],k),192,192,x-80,y-87,160,160)
@@ -330,6 +363,8 @@ function barFx(time,t){let rows=$('roster').querySelectorAll?.('.unit'),done=fil
  let el=rows?.[i]?.querySelector('.hp');if(el){el.children[0].style.width=b.ghost/HPMAX*100+'%';el.children[1].style.width=hp/HPMAX*100+'%';let n=rows[i].querySelector('b'),v=String(hp||'KO');if(n&&n.textContent!==v)n.textContent=v}})}
 // Bar kecil di atas tanah, di bawah mobil yang baru kena.
 function hpTag(i,x,y,time){let b=bars[i];if(!b||time-b.at>1500&&b.ghost<=b.now)return;let w=74,at=k=>round(w*k/HPMAX);rect(x-w/2-3,y+7,w+6,12,'#211938');rect(x-w/2,y+10,w,6,'#4a3f6b');rect(x-w/2,y+10,at(b.ghost),6,'#fff');rect(x-w/2,y+10,at(b.now),6,b.now>HPMAX*.3?'#7df07d':'#ff5a4a')}
+// Strip badan yang bergerak: [jumlah frame, frame per detik]. Karakter tanpa strip memakai gambar diam.
+const ANIM={10:['idle','drive','fire','win'],11:['idle','drive','fire','win']},BEAT={idle:[8,8],drive:[8,14],fire:[6,16],win:[8,10]}
 // Posisi di aturan pindah 12 piksel sekaligus. Di layar mobilnya meluncur halus ke sana, termasuk miringnya.
 let glides=[]
 function glide(o,i,time){let g=glides[i],s=slope(o)*o.d
@@ -345,6 +380,7 @@ function unit(o,i,time,t){
  for(let j=0;j<14;j++){let a=j*.9+time/160,r=70*(1-(time/700+j/14)%1);rect(o.x+Math.cos(a)*r,o.y-28+Math.sin(a)*r,4,4,j%2?'#ffe664':col)}}
  else if(film&&i===G.turn&&t<14)kick=-6*(1-t/14)*(t<2?t/2:1)
  if(film&&t>=film.frames.length){let end=film.end.units[i],f=clamp((t-film.frames.length)/32,0,1)
+ if(film.heal&&i===G.turn){let h=film.heal;late.push(()=>label('+'+h+' HP',clamp(o.x,cam.x+60,cam.x+VW-60),o.y-88-f*30,'#7df07d',24*(1+.4*Math.max(0,1-f*6))))}
  if(film.damage[i]||!end.hp){let [g,r,j]=RX[film.id]||[7,.24,26];shake=Math.sin(f*31)*g*(1-f);tilt=Math.sin(f*12)*r*(1-f);dy=-j*Math.sin(f*Math.PI);dizzy=film.damage[i]>=125
  let n=film.count?.[i]||0,sum=film.damage[i],big=sum>=BIG*heat()&&i!==G.turn&&!film.ss;late.push(()=>{let ko=!end.hp,run=clamp((t-film.frames.length)/16,0,1),pop1=(1+.35*Math.max(0,1-f*7))*(.85+.6*Math.min(1,sum/MAXHIT));sum=round(sum*(1-(1-run)**3));if(!words(end.y>H?['ko']:[...(big||n>1?['total']:[]),['emas','−'+sum],...(ko?['ko']:[])],clamp(o.x,cam.x+110,cam.x+VW-110),o.y-84-f*28,(big?34:28)*pop1))label(end.y>H?'KO!':(big||n>1?'TOTAL ':'')+'−'+sum,o.x,o.y-92-f*28,big?'#ffb03c':'#ffdf7a',big?30:24)
  if(film.over?.[i]>=150)label('OVERKILL! +'+film.over[i],clamp(o.x,cam.x+150,cam.x+VW-150),o.y+56,'#ff5a4a',30*(1+.8*Math.max(0,1-f*6)))
@@ -357,10 +393,11 @@ function unit(o,i,time,t){
  let rk=kena[i],ra=rk?(time-rk.at)/1500:1;if(ra>=0&&ra<.09)c.filter='brightness(260%)';else if(ra>=0&&ra<1&&TINT[rk.id]&&(rk.id!==5||Math.floor(time/70)%2))c.filter=TINT[rk.id]
  // Ultimate siap: mobil menyala berdenyut dengan warna karakternya.
  if(o.ss>=100){c.shadowColor=heroes[o.id][2];c.shadowBlur=16+10*Math.sin(time/170)}
- if(pics[o.id*3].ok)for(let q=0;q<(o.ss>=100?3:1);q++)c.drawImage(pics[o.id*3],-43,-high,86,high)
+ let shotAt=film&&i===G.turn&&!intro()&&t<24,pose=!ANIM[o.id]?'':shotAt?'fire':!film&&(Math.abs(real.x-g.x)>1.5)?'drive':over()&&!film?'win':'idle',strip=pose&&pic('anim/'+pose+'-'+o.id+'.webp')
+ for(let q=0;q<(o.ss>=100?3:1);q++)if(strip?.ok){let [n,v]=BEAT[pose];sheet(strip,n,shotAt?Math.floor(t/4):Math.floor(time*v/1000+i*3)%n,210,155,-43,-61.5,86,63.5)}else if(pics[o.id*3].ok)c.drawImage(pics[o.id*3],-43,-high,86,high)
  c.shadowBlur=0
- c.translate(PX[o.id],-PY[o.id]);c.rotate(-a);let hh=GUN[o.id]
- if(pics[o.id*3+1].ok)c.drawImage(pics[o.id*3+1],-7,-hh/2,46,hh)
+ c.translate(PX[o.id],-PY[o.id]);c.rotate(-a);let hh=GUN[o.id],[gx,gy]=GRIP[o.id]||[7,hh/2]
+ if(pics[o.id*3+1].ok)c.drawImage(pics[o.id*3+1],-gx,-gy,46,hh)
  if(film&&i===G.turn&&t<8&&!intro()){let im=efek('muzzle',o.id);sheet(im.ok?im:FX.muzzle,4,Math.floor(t/2),128,128,36,-28,56,56)}
  c.restore()
  if(dizzy)sheet(FX.dizzy,4,Math.floor(time/100)%4,128,128,o.x+shake-26,o.y+dy-high-32,52,52)
@@ -511,13 +548,13 @@ function demo(time){
 }
 // Gambar ultimate. Data tempat dan waktunya dari film.fx, jadi yang terlihat selalu sama dengan yang dihitung.
 // Kalau ada gambar art/efek/ult-<nama>.webp, gambar itu yang dipakai; kalau belum, digambar dari kotak-kotak.
-const ULTART={claw:[8,192,256],void:[8,256,256],coco:[4,128,128],lava:[6,64,64],wave:[6,96,128],cloud:[6,256,128],bolt:[4,96,256],cage:[6,160,160],bill:[4,48,48],mark:[4,128,128]}
-const ULTON=['claw','void','coco','lava','wave','cloud','bolt','cage','bill','mark'] // nama gambar ultimate yang sudah dipasang di art/efek
+const ULTART={claw:[8,192,256],void:[8,256,256],coco:[4,128,128],lava:[6,64,64],wave:[6,96,128],cloud:[6,256,128],bolt:[4,96,256],cage:[6,160,160],bill:[4,48,48],mark:[4,128,128],moon:[8,256,256],splash:[8,128,128],stage:[6,512,256],rocket:[8,192,128],rice:[10,256,256],mic:[8,96,96],ajudan:[4,192,192]}
+const ULTON=['claw','void','coco','lava','wave','cloud','bolt','cage','bill','mark','moon','splash','stage','rocket','rice','mic','ajudan'] // nama gambar ultimate yang sudah dipasang di art/efek
 function ultArt(k,f,x,y,w,h,loop){if(!ULTON.includes(k))return false;let im=pic('efek/ult-'+k+'.webp'),m=ULTART[k];if(!im.ok)return false;let n=loop?Math.floor(performance.now()/90)%m[0]:Math.floor(clamp(f,0,.999)*m[0]);sheet(im,m[0],n,m[1],m[2],x-w/2,y-h/2,w,h);return true}
 // Posisi mobil selama film: terseret atau terangkat, lalu diam di tempat barunya.
 function spotAt(o,i,t){let p=null;for(let m of film?.moves||[])if(m.i===i&&t>=m.t){let q=clamp((t-m.t)/(m.to-m.t),0,1),go=m.drop?clamp((q-.15)/.6,0,1):q*q*(3-2*q),up=m.drop?q<.78?Math.min(1,q/.2):0:Math.sin(q*Math.PI)
  let x=m.x0+(m.x1-m.x0)*go,y=m.drop?(q<.78?m.y0-m.lift*up:m.y0-m.lift+(m.y1-m.y0+m.lift)*((q-.78)/.22)**2):m.y0+(m.y1-m.y0)*q-m.lift*up;p={x,y}}return p}
-const FXSOUND={void:['void',.36],cage:['cage',.34],thor:['laser',.34],bolt:['laser',.3],coco:['fall',.34],claw:['fall',.24],bill:['click',.2]}
+const FXSOUND={void:['void',.36],cage:['cage',.34],thor:['laser',.34],bolt:['laser',.3],coco:['fall',.34],claw:['fall',.24],moon:['void',.3],rain:['fall',.2],antek:['ult',.34],stage:['turn',.3],rocket:['fall',.4],rice:['bigboom',.34],bill:['click',.2]}
 function ultfx(t,time){for(let e of film.fx||[]){if(t<e.t||t>e.end)continue
  if(!e.heard){e.heard=1;if(FXSOUND[e.k])play(...FXSOUND[e.k])}
  let {k,x,y}=e,f=(t-e.t)/(e.end-e.t),col=heroes[film.id][2]
@@ -532,10 +569,19 @@ function ultfx(t,time){for(let e of film.fx||[]){if(t<e.t||t>e.end)continue
  if(k==='bolt'){if(!ultArt(k,f,x,(y+e.to)/2,60,e.to-y)){let n=Math.max(3,round((e.to-y)/26));for(let [w,s] of [[14,'#ffd54e80'],[8,'#ffe664'],[3,'#fff']]){c.beginPath();c.moveTo(x,y);for(let j=1;j<n;j++)c.lineTo(x+(rand(j*7+e.t+(t>>1))-.5)*34,y+(e.to-y)*j/n);c.lineTo(x,e.to);c.lineWidth=w*(1-f*.6);c.strokeStyle=s;c.stroke()}}}
  if(k==='thor'){let q=clamp((t-e.t)/14,0,1),a=t<e.t+14?.35*q:1-(t-e.t-14)/16,w=t<e.t+14?3:30*a,top=cam.y-40;c.globalAlpha=clamp(a,0,1);for(let [z,s] of [[w*1.8,'#4a6cff70'],[w,'#7fa8ff'],[w*.4,'#fff']])rect(x-z/2,top,z,y-top,s);if(t>=e.t+14)disc(x,y,26*(1.3-a*.3),'#cfe0ffb0');c.globalAlpha=1}
  if(k==='cage'){let o=G.units[e.i],p=spotAt(o,e.i,t)||o,r=50+2*Math.sin(t*.2);if(!ultArt(k,0,p.x,p.y-26,124,124,1)){disc(p.x,p.y-26,r,'#ff9fd038');c.lineWidth=5;c.strokeStyle='#ff9fd0';c.beginPath();c.arc(p.x,p.y-26,r,0,7);c.stroke();c.lineWidth=2;c.strokeStyle='#fff';c.beginPath();c.arc(p.x,p.y-26,r-6,3.5,4.6);c.stroke();disc(p.x-20,p.y-50,6,'#ffffffd0')}}
+ // Drakula: bulan merah terbit, lalu hujan darah sampai ke tanah.
+ if(k==='moon'){let up=clamp((t-e.t)/24,0,1),a=Math.min(1,(e.end-t)/16);c.globalAlpha=.34*a*up;rect(cam.x-20,cam.y-20,VW+40,VH+40,'#5a0618');c.globalAlpha=a;ultArt(k,0,x,y+90*(1-up)**2,170,170,1);c.globalAlpha=1}
+ if(k==='rain'){let im=pic('efek/ult-drop.webp'),sp=pic('efek/ult-splash.webp');if(!e.cols){e.cols=[];for(let j=0;j<26;j++){let X=x-RAIN+(j+.5)*RAIN*2/26,Y=floorAt(X,y+20);e.cols.push([X,Math.min(Y,H),(j*37)%30])}}for(let [X,Y,o] of e.cols){let q=((t-e.t+o)%30)/30,dy=y+(Y-y)*Math.min(1,q/.62);if(t-e.t<o*.6)continue;if(q<.62){if(im.ok)c.drawImage(im,X-9,dy-24,18,24)}else if(Y<H)sheet(sp,8,1+Math.floor((q-.62)/.38*7),128,128,X-26,Y-44,52,52)}}
+ // Pak Jenderal: panggung, teriakan, mik berputar, ajudan joget datar, lalu roket nampan.
+ if(k==='stage'){let up=clamp((t-e.t)/12,0,1),a=Math.min(1,(e.end-t)/12),beat=Math.abs(Math.sin((t-e.t)*Math.PI/24)),lag=Math.abs(Math.sin((t-e.t-6)*Math.PI/24)),w=230*up,hh=115*up;c.globalAlpha=a;ultArt(k,0,x,y-hh/2+4,w,hh,1)
+  if(up===1){let fl=y-24,n=Math.max(0,Math.floor((t-e.t-14)/6)),gl=t-e.t<38,put=(k,f,m,X)=>{let im=pic('efek/ult-'+k+'.webp');sheet(im,m,f,192,192,X-46,fl-89,92,92)};put('dance',n%8,8,x-30);if(gl)put('glasses',Math.floor((t-e.t-12)/7),4,x+34);else put('ajudan',Math.max(0,n-1)%8,8,x+34);let m=(t-e.t-12)/40;if(m<1)ultArt('mic',0,x-26+m*90,fl-70-Math.sin(m*Math.PI)*90,40,40,1)}c.globalAlpha=1}
+ if(k==='antek'){let bust=t-e.t<20?'slam':'shout',q=t-e.t,bi=pic('efek/ult-'+bust+'.webp');c.globalAlpha=.45*Math.min(1,q/6,(e.end-t)/10);rect(cam.x-20,cam.y-20,VW+40,VH+40,'#0b0718');c.globalAlpha=Math.min(1,(e.end-t)/10);sheet(bi,bust==='slam'?8:6,bust==='slam'?Math.floor(q/2.5):Math.floor((q-20)/5)%6,480,270,cam.x+VW/2-150,cam.y+VH*.17,300,169);c.globalAlpha=1;let im=q>=18&&pic('efek/ult-antek.webp'),z=1+.5*Math.max(0,1-(q-18)/7),w=Math.min(VW*.86,680)*z;if(im&&im.ok){c.globalAlpha=Math.min(1,(e.end-t)/10);c.drawImage(im,cam.x+VW/2-w/2+Math.sin(t*1.9)*4,cam.y+VH*.53-w/15,w,w*160/1200);c.globalAlpha=1}}
+ if(k==='rocket'){let py=y-24-560*(1-f);c.save();c.translate(x,py);c.rotate(Math.PI/2);ultArt(k,0,0,0,132,88,1);c.restore()}
+ if(k==='rice')ultArt(k,f,x,y-40,250,250)
  if(k==='bill'){let q=clamp((t-e.t)/(e.hit-e.t),0,1),o=e.i>=0?G.units[e.i]:null,a=e.n*2.4,tx=o?o.x+Math.cos(a)*22:x+Math.cos(a)*90,ty=o?o.y-26+Math.sin(a)*18:y+130,X=x+(tx-x)*q+Math.sin(q*9+a)*26*(1-q),Y=y+(ty-y)*q-Math.sin(q*Math.PI)*40;if(q>=1&&o&&e.end-t<16&&t%6<3)disc(X,Y,16,'#ff5a3c');if(!ultArt(k,0,X,Y,34,34,1)){c.save();c.translate(X,Y);c.rotate(q<1?Math.sin(t*.3+a)*.6:a%1-.5);rect(-10,-14,20,28,'#211938');rect(-8,-12,16,24,'#fff7df');for(let j=0;j<4;j++)rect(-5,-8+j*5,j===3?6:10,2,j===3?'#ff5a3c':'#8f84ad');c.restore()}}
 }}
 // Peluru: art/peluru/{flight3,trail,hit3}-ID. TEGAK: gambarnya sudah berputar sendiri atau berwajah, jadi tidak ikut miring dengan arah terbang.
-const TEGAK=[2,7,9],P3SIZE=.56,TRAIL=28
+const TEGAK=[2,7,9,10],P3SIZE=.56,TRAIL=28
 const peluru=(k,id)=>pic('peluru/'+k+'-'+id+'.webp')
 let lastTurn='',fitAt=-1e9
 function draw(time){
@@ -549,8 +595,7 @@ function draw(time){
  aimCam(t,key!==lastTurn);lastTurn=key;scenery();heaven(time)
  let kick=shock?shock.amp*Math.max(0,1-(time-shock.at)/330)**2:0,zoom=film?.final&&!calm?1+.32*(q=>q*q*(3-2*q))(clamp((t-film.slow[0])/10,0,1)):1,quake=film?.ss&&film.blasts.some(b=>!b.quiet&&t>=b.t&&t<b.t+22)?5:0;c.save();if(zoom>1){let v=G.units[film.victim],p=spotAt(v,film.victim,t)||v,X=clamp(p.x-cam.x,0,VW),Y=clamp(p.y-cam.y-70,90,VH);c.translate(X,Y);c.scale(zoom,zoom);c.translate(-X,-Y)}c.translate(-round(cam.x)+Math.sin(t*2.1)*quake+Math.sin(time*.09)*kick,-round(cam.y)+Math.cos(t*2.7)*quake+Math.cos(time*.11)*kick);c.drawImage(ground,0,0)
  if(film&&t>=film.frames.length&&!film.kena){film.kena=1;{let best=Math.max(0,...film.damage.filter((_,i)=>i!==G.turn)),dead=film.end.units.some((u,i)=>!u.hp&&G.units[i].hp);if(!film.tele)fansMood=dead||best>=BIG*heat()?{k:'cheer',at:time}:!best?{k:'facepalm',at:time}:null}film.damage.forEach((d,i)=>{if(d)kena[i]={id:film.id,at:time}})}
- // Galian Pandan: tanah di atas jangkar menggembung dan retak mengikuti jalurnya.
- if(film&&film.id===6)for(let j=Math.max(0,t-40);j<=t&&j<film.frames.length;j++)for(let z of film.frames[j])if(z[6]){let top=z[1];while(top>z[1]-160&&solid(z[0],top))top--;let q=1-(t-j)/40,h=5*q;for(let v=-1;v<2;v++)rect(z[0]+v*5-2,top-h+Math.abs(v)*2,5,h+3,v%2?CORE[G.map][1]:CORE[G.map][0]);if(j%4===0)rect(z[0],top+1,2,7,'#1d1430')}
+ if(film&&film.id===6&&!intro())burrow(t,time)
  drawChunks(time);pillarOf(time)
  G.units.forEach((o,i)=>unit(o,i,time,t));G.units.forEach((o,i)=>{if(!o.hp||film&&film.end.units[i].y>H)return;let p=film&&spotAt(o,i,t)||o,k=film&&t>=film.frames.length?clamp((t-film.frames.length)/32,0,1):0,z=film?film.end.units[i]:o;hpTag(i,p.x+(z.x-p.x)*k,p.y+(z.y-p.y)*k*k,time)})
  if(film){
@@ -560,11 +605,11 @@ function draw(time){
  if(!fresh3)for(let j=Math.max(0,t-13);j<t&&j<frames.length;j++)frames[j].forEach(([x,y],n)=>{let old=(t-j)/13,im=efek('bit',id);if(film.tele||!im.ok||j%3)disc(x,y,Math.max(1,3-old*2.5),heroes[id][2]+'90');else{let z=(film.ss?20:15)*(1-old*.55);c.globalAlpha=1-old*.8;sheet(im,4,(j/3+n)%4,32,32,x-z/2+Math.sin(j*5)*5*old,y-z/2+old*9,z,z);c.globalAlpha=1}})
  for(let [x,y,r,s,b,dash,sub,pow] of intro()?[]:frames[t]||[]){
  if(b&&t!==lastFrame&&!play('bounce',.3))tone(310,104,.09,'triangle')
- if(sub){if(t!==lastFrame&&t%5===0)tone(95,48,.12,'square',0,.07);for(let j=0;j<7;j++){let a=j*2.4+t*.7;disc(x+Math.cos(a)*(9+j%3*6),y+Math.sin(a)*(9+j%3*6),3+j%2*2,j%2?'#2b1f3d':'#8c5a3c')}let top=y;while(top>y-200&&solid(x,top))top--;for(let j=-2;j<3;j++)rect(x+j*7,top-6+Math.abs(j)*2+t%4,5,5,j%2?'#c98a55':'#8c5a3c')}
+ if(sub){if(t!==lastFrame&&t%5===0)tone(95,48,.12,'square',0,.07);}
  if(pow){disc(x,y,24+3*Math.sin(t*.5),'#ffd54e55');disc(x,y,16,'#fff3b080')}
  if(y<cam.y){label('▲ '+round(cam.y-y),clamp(x,cam.x+30,cam.x+VW-30),cam.y+22,'white');continue}
- if(film.ss&&id===9)r=0 // nampan emas sudah berputar di gambarnya
- c.save();c.translate(x,y);c.rotate(r);if(!film.tele&&Math.cos(r)<0)c.scale(1,-1);let k=(s?.6:1)*(film.ss?[1.6,1.8,2,1.9,1.6,1.5,2.2,2.2,1.5,1.7][id]:1);if(film.tele){c.rotate(-r);if(itemPic(1).ok)c.drawImage(itemPic(1),-20,-20,40,40)}else if(id===8&&s)sheet(efek('bit',8),4,0,32,32,-13,-13,26,26);else if(film.ss&&efek('ssflight',id).ok){k=(s?.75:1)*[.75,.8,.85,.85,.75,.72,1.1,.9,.85,.8][id];sheet(efek('ssflight',id),8,Math.floor(time*.014)%8,192,128,-96*k,-64*k,192*k,128*k)}else if(!film.ss&&peluru('flight3',id).ok){let q=P3SIZE*(s?.65:1)*(dash?1.15:1);if(TEGAK.includes(id)){let left=Math.cos(r)<0;if(left)c.scale(1,-1);c.rotate(-r);if(left)c.scale(-1,1)}sheet(peluru('flight3',id),12,Math.floor(time*.0143)%12,192,128,-96*q,-64*q,192*q,128*q)}else sheet(dash&&efek('flight2',0).ok?efek('flight2',0):flight[id],8,Math.floor(time*.014)%8,96,64,-36*k,-24*k,72*k,48*k);c.restore()}
+ if(film.ss&&(id===9||id===10))r=0 // nampan emas sudah berputar di gambarnya
+ c.save();c.translate(x,y);c.rotate(r);if(!film.tele&&Math.cos(r)<0)c.scale(1,-1);let k=(s?.6:1)*(film.ss?[1.6,1.8,2,1.9,1.6,1.5,2.2,2.2,1.5,1.7,1.7,1.7][id]:1);if(film.tele){c.rotate(-r);if(itemPic(1).ok)c.drawImage(itemPic(1),-20,-20,40,40)}else if(id===8&&s)sheet(efek('bit',8),4,0,32,32,-13,-13,26,26);else if(film.ss&&efek('ssflight',id).ok){k=(s?.75:1)*[.75,.8,.85,.85,.75,.72,1.1,.9,.85,.8,.85,.85][id];sheet(efek('ssflight',id),8,Math.floor(time*.014)%8,192,128,-96*k,-64*k,192*k,128*k)}else if(!film.ss&&peluru('flight3',id).ok){let q=P3SIZE*(s?.65:1)*(dash?1.15:1);if(TEGAK.includes(id)){let left=Math.cos(r)<0;if(left)c.scale(1,-1);c.rotate(-r);if(left)c.scale(-1,1)}sheet(peluru('flight3',id),12,Math.floor(time*.0143)%12,192,128,-96*q,-64*q,192*q,128*q)}else sheet(dash&&efek('flight2',0).ok?efek('flight2',0):flight[id],8,Math.floor(time*.014)%8,96,64,-36*k,-24*k,72*k,48*k);c.restore()}
  // Pandan: tanah terciprat di titik jangkar masuk.
  if(id===6)for(let [at,x,y] of film.dives??=frames.flatMap((q,j)=>q.flatMap((z,n)=>z[6]&&!frames[j-1]?.[n]?.[6]?[[j,z[0],z[1]]]:[]))){let f=(t-at)/26;if(f>=0&&f<1){let top=y;while(top>y-60&&solid(x,top))top--;sheet(efek('dive',6),6,Math.floor(f*6),128,128,x-45,top-79,90,90)}}
  for(let b of blasts){let im=peluru('hit3',id),q=(t-b.t)/38,s=b.radius*3.7;if(!film.ss&&im.ok&&q>=0&&q<1&&!b.quiet&&!b.thor)sheet(im,10,Math.floor(q*10),256,256,b.x-s/2,b.y-s/2,s,s)}

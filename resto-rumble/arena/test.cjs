@@ -33,10 +33,8 @@ a(flat+'map.fill(1,350*W,600*W);s=shoot(6,60,80)');assert(a('var un=s.frames.fla
 a(flat+'s=shoot(7,70,60)');assert(a('s.frames.length>120&&s.blasts.length===1'))
 a('s=shoot(8,60,75)');assert.equal(a('s.blasts.length'),6);assert(a('s.blasts.filter(b=>b.push===6).length===5'))
 assert(a('!$("skill").onchange&&G.units.every(u=>!("m" in u))'))
-// Mekanik karakter berikutnya: bumerang balik arah, donat menggelinding, dua sumpit saling silang.
+// Mekanik karakter berikutnya: bumerang balik arah.
 a('s=shoot(9,30,60)');assert(a('var xs=s.frames.map(f=>f[0]?.[0]).filter(Number.isFinite);Math.max(...xs)-xs.at(-1)>40'))
-a('s=shoot(10,45,30)');assert(a('var ys=s.frames.map(f=>f[0]).filter(Boolean).slice(-20);s.blasts.length===1&&ys.at(-1)[0]-ys[0][0]>60&&Math.max(...ys.map(q=>q[1]))-Math.min(...ys.map(q=>q[1]))<40'))
-a('s=shoot(11,30,60)');assert(a('var gap=s.frames.filter(f=>f.length===2).map(f=>Math.hypot(f[0][0]-f[1][0],f[0][1]-f[1][1]));Math.max(...gap)>50&&gap.slice(20).some(g=>g<8)'))
 // Main berdua atau bertiga: tidak muncul terlalu dekat.
 for(let m=0;m<5;m++)for(let big of [0,1])for(let s=0;s<400;s++)assert(a(`(()=>{let q=spots({map:${m},big:${big},seed:${s},mode:'ffa'},2);return Math.abs(q[0][0]-q[1][0])>=(${big}?850:600)})()`),[m,big,s].join())
 for(let n=3;n<=6;n++)assert(a(`(()=>{for(let m=0;m<5;m++)for(let s=0;s<400;s++){let q=spots({map:m,big:${n>4||n%2?1:0},seed:s,mode:'ffa'},n=${n}).map(v=>v[0]);for(let i=0;i<n;i++)for(let j=0;j<i;j++)if(Math.abs(q[i]-q[j])<(n>4?110:180))return false}return true})()`.replace('n='+n,n).replace('(n>4','('+n+'>4').replace(/i<n/,'i<'+n)),'dempet '+n)
@@ -57,6 +55,12 @@ ult(0);assert.equal(a('f.blasts.filter(b=>b.dmg).length'),3);ult(5);assert.equal
 ult(2);assert(a('f.moves.length&&f.moves.every(m=>m.i<2)'));ult(7);assert(a('f.moves[0].i===1&&f.moves[0].lift>40'))
 ult(3);assert(a('f.blasts.some(b=>b.who===1)&&f.fx.some(e=>e.k==="wave")'));ult(9);assert.equal(a('f.blasts.filter(b=>b.who===1).length'),3)
 ult(6);assert(a('f.blasts.filter(b=>b.quiet&&!b.dmg).length>=3'));ult(8);assert(a('f.blasts.filter(b=>b.who===1).length===8'))
+// Drakula menyembuhkan diri dari HP lawan yang hilang, tidak lewat batas. Pak Jenderal menggeser lawan tiga kali, dan nampannya meluncur di tanah.
+ult(10);assert(a('f.fx.some(e=>e.k==="rain")&&f.blasts.filter(b=>b.who===1).length===8'));a(flat+'G.units[0].id=10;G.units[0].hp=500;var f={id:10,d:1,blasts:[{x:700,y:328,radius:40,dmg:200,push:0,mul:1}]};resolve(f)');assert(a('f.heal===50&&G.units[0].hp===550&&G.st[0][SELF]===0'))
+ult(11);assert(a('f.moves.filter(m=>m.i===1).length===3&&f.moves.at(-1).x1>f.moves[0].x0+40&&f.fx.some(e=>e.k==="rocket")'))
+a(flat+'map.fill(1,350*W,600*W);Object.assign(G.units[0],{id:11,a:30,p:45});G.units[1].x=1500;var f=simulate(G.units[0])');assert(a('f.frames.filter(q=>q[0]&&Math.abs(q[0][1]-339)<2).length>40&&f.blasts.length===1'),'nampan meluncur')
+// Bensin habis: panah tidak menjalankan mobil, tapi tetap membalik arah.
+a(flat+'Object.assign(active(),{d:1,move:0});var x0=active().x;act([0,0,"left",45,60])');assert(a('active().d===-1&&active().x===x0&&active().move===0&&G.n===0'))
 // Dinding es: tanah baru yang ikut tersimpan, muncul lagi saat map dibangun ulang, dan bisa dihancurkan. Tidak tumbuh di badan pemain.
 a(`make([4,1],7);G.holes.push([800,400,60,4]);terrain();var ice=map.filter(v=>v===4).length,one=map.slice();built="";terrain()`);assert(a('ice>300&&map.every((v,i)=>v===one[i])'))
 a('G.holes.push([800,380,60]);terrain()');assert(a('map.filter(v=>v===4).length<ice/2'));assert(a('okState(copy(G),["a","b"])&&!okState({...copy(G),holes:[[1,1,9,5]]},["a","b"])'))
@@ -135,7 +139,7 @@ a('var bad=copy(G);bad.st[0][0]=-1');assert(a('!okState(bad,["a","b"])'));a('del
  if(G.units.length===2&&new Set(ks.slice(0,2)).size!==2)return false}return true})()`),'langit '+n)}
  // Tiap senjata, tiap cuaca: tanah datar, pilar di antara penembak dan lawan.
  a('var W0=weather,A0=wind;wind=()=>0;var lab=(id,k,x=700,ss=0)=>{make([id,0],1,{map:0});map.fill(0);map.fill(1,600*W);let [u,e]=G.units;Object.assign(u,{x:300,y:600,d:1,a:Math.min(45,ANG[id][1]),p:80,arm:ss});Object.assign(e,{x:1500,y:600});weather=()=>({k,on:k>=0,left:1,x});return simulate(u)}')
- for(let id=0;id<10;id++)for(let ss of [0,1]){assert(a(`(()=>{for(let k=-1;k<4;k++){let f=lab(${id},k,700,${ss});if(f.frames.length>900||f.blasts.some(b=>![b.t,b.x,b.y,b.dmg].every(Number.isFinite)))return false;let h=f.blasts.filter(b=>b.thor).length;if(h!==(k===THOR&&f.blasts.length?1:0))return false}return true})()`),'cuaca '+id+ss)}
+ for(let id=0;id<a('heroes.length');id++)for(let ss of [0,1]){assert(a(`(()=>{for(let k=-1;k<4;k++){let f=lab(${id},k,700,${ss});if(f.frames.length>900||f.blasts.some(b=>![b.t,b.x,b.y,b.dmg].every(Number.isFinite)))return false;let h=f.blasts.filter(b=>b.thor).length;if(h!==(k===THOR&&f.blasts.length?1:0))return false}return true})()`),'cuaca '+id+ss)}
  assert(a('(()=>{let p=lab(1,-1).blasts,q=lab(1,FORCE).blasts;return p.length===q.length&&q.every((b,i)=>Math.abs(b.dmg-p[i].dmg*POW)<=1)})()'))
  assert(a('(()=>{let p=lab(1,-1,320).blasts,q=lab(1,FORCE,320).blasts;return q.every((b,i)=>b.dmg===p[i].dmg)})()'),'berdiri di dalam Force')
  assert(a('(()=>{let far=f=>f.blasts[0].x,p=lab(2,-1),up=lab(2,TORNADO,480),down=lab(2,TORNADO,far(p)-90);return far(up)>far(p)&&far(down)<far(p)})()'),'tornado')
