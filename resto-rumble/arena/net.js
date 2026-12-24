@@ -9,7 +9,9 @@ const keep=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStor
 let nick=clean(keep('sambal-nama')),kit=[0,3];try{let v=JSON.parse(keep('sambal-item'));if(okItems(v)&&v.length===2)kit=v}catch{}
 const nameOf=i=>room&&room.m.find(x=>x[0]===room.P[i])?.[4]||'P'+(i+1)
 const alphabet='ABCDEFGHJKMNPQRSTUVWXYZ23456789',randomId=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>alphabet[x%alphabet.length]).join('')
-const enc=new TextEncoder,KEY='sambal-arena16:'+(globalThis.location?.pathname||''),now=()=>performance.now(),int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
+// SHOW = halaman ini jalan di dalam layar WATCH (lihat preview.js): tanpa room, tanpa simpanan, tanpa musik.
+const SHOW=/[?&]show\b/.test(globalThis.location?.search||'')
+const enc=new TextEncoder,KEY=(SHOW?'show:':'')+'sambal-arena17:'+(globalThis.location?.pathname||''),now=()=>performance.now(),int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
 const statusMsg=s=>$('status').textContent=s
 let due=0,cfg={mode:'ffa',map:-1,big:0,pub:keep('sambal-pub')==='0'?0:1},localIds=[0,1,2,3],localKit=[],who=0,peek=-1,lastMap=-1
 const left=()=>due?Math.max(0,due-now()):turnMs()
@@ -128,7 +130,7 @@ function lobby(){
  $('heroes').style.setProperty?.('--n',Math.ceil(n/2))
  put('heroes',[...heroes.keys(),-1].map(i=>{let used=net&&own&&clash(list,own,i);return btn('hero-'+i,mineHero===i,fixed||used,face(i)+'<small>'+(i<0?'Random':heroes[i][0]+'<span class=star>'+stars(i)+'</span>')+'</small>'+(used?'<span class=sr>already picked</span>':''),'pilot'+(used?' used':''))}).join(''))
  let h=heroes[view],done=net&&own?.[2]&&view===mineHero
- put('about','<div id=art class="'+(h?'':'any ')+(done?'done':'')+'" style="--c:'+(h?h[2]:'#8f84ad')+'"><span style="background-image:url(\''+url(h?'ss/cutin-'+view+'.webp':'ui/random-hero.png')+'\')"></span>'+(h?'<canvas id=demo data-id='+view+' width=240 height=126 aria-label="Shot preview"></canvas>':'')+(done?'<em>READY!</em>':'')+'</div><div id=desc style="--c:'+(h?h[2]:'#cfc6e8')+'"><h3>'+(h?h[0]+' · '+h[1]+' <span class=star title="Difficulty" aria-label="Difficulty '+STAR[view]+' of 3">'+stars(view)+'</span>':'Random')+'</h3><p>'+(h?h[3]:'Picked when the match starts. Never the same as '+(team?'a teammate.':'another player.'))+'</p>'+(h?'<p class=perf>PERFECT: '+PERFECT[view]+'</p><p class=ssline>ULTIMATE '+SS[view][0]+': '+SS[view][1]+'</p>':'')+'<div id=stat>'+STAT.map((t,k)=>{let raw=h&&STATS[view]?.[k],v=Math.abs(raw);return '<span title="'+(raw<0?'How hard it pulls enemies':t[3])+'">'+(raw<0?'Pull':t[0])+'</span><i><s style="width:'+(h?Math.min(100,v/t[1]*100):0)+'%"></s><u style="left:'+AVG[k]/t[1]*100+'%"></u></i><span>'+(h?v+t[2]:'?')+'</span>'}).join('')+'</div></div>')
+ put('about','<div id=art class="'+(h?'':'any ')+(done?'done':'')+'" style="--c:'+(h?h[2]:'#8f84ad')+'"><span style="background-image:url(\''+url(h?'ss/cutin-'+view+'.webp':'ui/random-hero.png')+'\')"></span>'+(h?'<canvas id=demo data-id='+view+' width=240 height=126 aria-label="Shot preview"></canvas><button type=button id=see data-k=see-'+view+'>▶ WATCH</button>':'')+(done?'<em>READY!</em>':'')+'</div><div id=desc style="--c:'+(h?h[2]:'#cfc6e8')+'"><h3>'+(h?h[0]+' · '+h[1]+' <span class=star title="Difficulty" aria-label="Difficulty '+STAR[view]+' of 3">'+stars(view)+'</span>':'Random')+'</h3><p>'+(h?h[3]:'Picked when the match starts. Never the same as '+(team?'a teammate.':'another player.'))+'</p>'+(h?'<p class=perf>PERFECT: '+PERFECT[view]+'</p><p class=ssline>ULTIMATE '+SS[view][0]+': '+SS[view][1]+'</p>':'')+'<div id=stat>'+STAT.map((t,k)=>{let raw=h&&STATS[view]?.[k],v=Math.abs(raw);return '<span title="'+(raw<0?'How hard it pulls enemies':t[3])+'">'+(raw<0?'Pull':t[0])+'</span><i><s style="width:'+(h?Math.min(100,v/t[1]*100):0)+'%"></s><u style="left:'+AVG[k]/t[1]*100+'%"></u></i><span>'+(h?v+t[2]:'?')+'</span>'}).join('')+'</div></div>')
  let bag=own?own[5]:[];put('items','<p>Items '+bag.length+'/2</p>'+ITEMS.map((t,i)=>btn('item-'+i,bag.includes(i),fixed,itemTag(i)+'<strong>'+t[1]+'</strong><small>'+t[2]+'</small>')).join(''))
  $('count').value=localIds.length;for(let o of $('count').options)o.disabled=team&&+o.value%2===1
  let live=list.filter((x,i)=>!off[i]),m=live.length,ok=live.filter(x=>x[2]).length,sec=R?.go?Math.max(1,Math.ceil((R.go-now())/1000)):0
@@ -138,6 +140,7 @@ function lobby(){
  $('start').hidden=!net||!R?.host||playing;$('start').disabled=!R?.host||!allReady(R,R.id);$('start').textContent=sec?'START ('+sec+')':'START'
  $('holdGo').hidden=!net||!R?.host||playing||!(R.go||R.hold);$('holdGo').textContent=R?.hold?'Resume':'Hold'
  $('help').textContent=!net?'Pick a player below, then click a character. Take turns on one screen.':!R?'':playing?'Match in progress.':sec?'Starting in '+sec+'. You can still switch characters.':R.hold?(R.host?'Countdown on hold. Press START any time.':'The host paused the countdown.'):m<2?'Nobody here yet. Send the invite first.':!fair(live)?'Team Red and Team Blue need the same number of players.':!own?.[2]?'Click a character to ready up. ('+ok+'/'+m+')':ok+'/'+m+' ready. '+(R.host?'START unlocks when everyone is ready.':'Waiting for the others.')
+ globalThis.watching?.()
  cursors()
 }
 // Kursor tiap pemain di atas kartu karakter. Putus-putus = sedang melihat, garis = dipilih, ganda = siap.
@@ -176,16 +179,19 @@ $('nick').onchange=()=>{nick=$('nick').value=clean($('nick').value);keep('sambal
 let lastEmo=-1e9,emoAt={}
 $('emotes').innerHTML=EMOTES.map((e,i)=>'<button type=button data-k="emo-'+i+'" aria-label="'+e[1]+'">'+stick(i)+' <span>'+e[1]+'</span></button>').join('')
 $('endEmo').innerHTML=$('lobbyEmo').innerHTML=EMOTES.map((e,i)=>'<button type=button data-k="emo-'+i+'" aria-label="'+e[1]+'">'+stick(i)+'</button>').join('')
-tap('lobbyEmo',(k,v)=>{if(!room||playing||now()-lastEmo<1200)return;lastEmo=now();bubble(room.id,EMOTES[+v][1],+v);tx({k:'emo',e:+v})})
-tap('endEmo',(k,v)=>{if(!room||now()-lastEmo<1200)return;lastEmo=now();bubble(room.id,EMOTES[+v][1],+v);tx({k:'emo',e:+v})})
-tap('emotes',(k,v)=>{document.activeElement?.blur?.();let i=room?seat():G.turn;if(!playing||i<0||now()-lastEmo<1200)return;lastEmo=now();pop(i,EMOTES[+v][1],+v);if(room)tx({k:'emo',e:+v})})
+tap('lobbyEmo',(k,v)=>{if(!room||playing||now()-lastEmo<1200)return;lastEmo=now();bubble(room.id,EMOTES[+v][1],+v);logChat(room.id,EMOTES[+v][1],+v);tx({k:'emo',e:+v})})
+tap('endEmo',(k,v)=>{if(!room||now()-lastEmo<1200)return;lastEmo=now();bubble(room.id,EMOTES[+v][1],+v);logChat(room.id,EMOTES[+v][1],+v);tx({k:'emo',e:+v})})
+tap('emotes',(k,v)=>{document.activeElement?.blur?.();let i=room?seat():G.turn;if(!playing||i<0||now()-lastEmo<1200)return;lastEmo=now();pop(i,EMOTES[+v][1],+v);if(room){logChat(room.id,EMOTES[+v][1],+v);tx({k:'emo',e:+v})}})
 // Chat room. Teks dipasang lewat textContent, jadi tidak bisa menyisipkan HTML.
 let chats=[],lastChat=-1e9,chatAt={}
 const tidy=s=>String(s??'').replace(/[\p{Cc}\p{Cf}\s]+/gu,' ').trim().slice(0,120)
 function chatPlace(){$('main').className=room?'net':'';let el=$('chat'),slot=$($('box').open?'chatLobby':$('result').open?'chatEnd':'chatGame');el.hidden=!room;if(el.parentNode!==slot){slot.append(el);$('chatLog').scrollTop=1e6}}
-function addChat(id,txt){let R=room,e=R.m.find(x=>x[0]===id),i=R.P.indexOf(id),row=document.createElement('p'),who=document.createElement('strong')
- who.textContent=(e?.[4]||'P'+(R.m.indexOf(e)+1))+': ';row.append(who,txt);chats.push(row);while(chats.length>60)chats.shift().remove?.()
- $('chatLog').append(row);$('chatLog').scrollTop=1e6;txt=txt.length>26?txt.slice(0,25)+'…':txt;bubble(id,txt);if(playing&&i>=0)pop(i,txt)}
+// Satu baris di jendela chat. e = nomor emote, digambar kecil di samping teksnya.
+function logChat(id,txt,e){let R=room;if(!R)return;let who=R.m.find(x=>x[0]===id),row=document.createElement('p'),name=document.createElement('strong')
+ name.textContent=(who?.[4]||'P'+(R.m.indexOf(who)+1))+': ';row.append(name);if(e>=0){let s=document.createElement('span');s.className='st';s.style.backgroundPosition=e*20+'% 0';row.className='emo';row.append(s,' ')}
+ row.append(txt);chats.push(row);while(chats.length>60)chats.shift().remove?.()
+ $('chatLog').append(row);$('chatLog').scrollTop=1e6}
+function addChat(id,txt){let i=room.P.indexOf(id);logChat(id,txt);txt=txt.length>26?txt.slice(0,25)+'…':txt;bubble(id,txt);if(playing&&i>=0)pop(i,txt)}
 // Balon chat dan emoji di atas kursi, hanya di lobi.
 let talk={}
 function bubble(id,txt,e){talk[id]={txt,e,until:now()+3500};if($('box').open)lobby();if($('result').open){ending();setTimeout(()=>{if($('result').open)ending()},3550)}}
@@ -195,7 +201,7 @@ function say(){let v=tidy($('chatText').value);if(!v||!room||now()-lastChat<600)
  lastChat=now();$('chatText').value='';addChat(room.id,v);tx({k:'chat',v})}
 $('chatSend').onclick=say
 $('chatText').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();say()}else if(e.key==='Escape'){e.preventDefault();$('chatText').blur()}}
-$('box').onclose=chatPlace
+$('box').onclose=()=>{chatPlace();globalThis.unwatch?.()}
 tap('tools',(k,v)=>{document.activeElement?.blur?.();if(!charge)request(k==='ss'?'ss':'i'+v)})
 for(let ev of ['onpointerover','onfocusin'])$('heroes')[ev]=e=>{let k=e.target.closest?.('[data-k]')?.dataset.k;if(k&&e.pointerType!=='touch'){peek=+k.slice(5);lobby()}}
 $('heroes').onpointerleave=()=>{peek=-1;lobby()}
@@ -228,7 +234,7 @@ async function openNet(code,host,old){
  playing=!!(old?.g&&old.playing);if(playing){G=old.G;film=null;terrain();due=now()+turnMs()}
  statusMsg('Connecting…');sync();if(!playing)popup(true)
  let dig=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)))
- try{R.key=await crypto.subtle.importKey('raw',await dig('sambal-arena16-key:'+code),'AES-GCM',false,['encrypt','decrypt']);R.topic='sambal-arena/'+Array.from((await dig('sambal-arena16-topic:'+code)).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('')}
+ try{R.key=await crypto.subtle.importKey('raw',await dig('sambal-arena17-key:'+code),'AES-GCM',false,['encrypt','decrypt']);R.topic='sambal-arena/'+Array.from((await dig('sambal-arena17-topic:'+code)).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('')}
  catch{leaveRoom();popup(true);return statusMsg('This browser is not supported. Try the https link.')}
  if(R!==room)return
  for(let s of SERVERS)dial(R,s);R.timer=setInterval(()=>tick(R),1000)
@@ -265,7 +271,7 @@ async function tx(msg){let R=room;if(!R?.key)return
 // ---- Daftar room. Host Public mengumumkan room-nya tiap 3 detik di satu topik bersama, yang sedang di menu mendengarkan.
 // Isi pesan datang dari siapa saja, jadi semuanya diperiksa. Kunci topiknya ada di kode ini, jadi anggap daftar ini terbuka untuk umum.
 let hall=null,rooms=new Map,sign
-const hallKey=()=>sign??=(async()=>{let dig=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)));return {key:await crypto.subtle.importKey('raw',await dig('sambal-arena16-hall-key'),'AES-GCM',false,['encrypt','decrypt']),topic:'sambal-arena/'+Array.from((await dig('sambal-arena16-hall')).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('')}})()
+const hallKey=()=>sign??=(async()=>{let dig=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)));return {key:await crypto.subtle.importKey('raw',await dig('sambal-arena17-hall-key'),'AES-GCM',false,['encrypt','decrypt']),topic:'sambal-arena/'+Array.from((await dig('sambal-arena17-hall')).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('')}})()
 async function shout(R,gone){
  if(!R?.host||!gone&&R.cfg.pub===0)return
  let on=R.m.filter(([id])=>here(R,id)).length,msg={c:R.code,t:Date.now(),gone:gone?1:0,h:nick,n:on,mode:R.cfg.mode,map:R.cfg.map,big:R.cfg.big||crowd(on)?1:0,play:playing?1:0}
@@ -343,7 +349,7 @@ function incoming(R,m){
  else if(m.k==='bye'&&m.f===R.boss){R.heard=-1;statusMsg('The host left. Wait for them, or create a new room.');sync();return popup(true)}
  if(m.k==='chat'){let v=tidy(m.v);if(v&&R.m.some(x=>x[0]===m.f)&&!(now()-chatAt[m.f]<300)){chatAt[m.f]=now();addChat(m.f,v)}return}
  if(m.k==='cur'){if(!playing&&int(m.h,-1,heroes.length-1)){R.cur[m.f]=m.h;if($('box').open)cursors()}return}
- if(m.k==='emo'&&int(m.e,0,EMOTES.length-1)){let i=R.P.indexOf(m.f);if((!playing||i>=0)&&!(now()-emoAt[m.f]<800)){emoAt[m.f]=now();bubble(m.f,EMOTES[m.e][1],m.e);if(playing)pop(i,EMOTES[m.e][1],m.e)}return}
+ if(m.k==='emo'&&int(m.e,0,EMOTES.length-1)){let i=R.P.indexOf(m.f);if((!playing||i>=0)&&!(now()-emoAt[m.f]<800)){emoAt[m.f]=now();bubble(m.f,EMOTES[m.e][1],m.e);if(R.m.some(x=>x[0]===m.f))logChat(m.f,EMOTES[m.e][1],m.e);if(playing)pop(i,EMOTES[m.e][1],m.e)}return}
  if(m.k==='act'&&m.g===R.g&&playing&&Array.isArray(m.cmd)&&int(m.cmd[0],0,1e6)&&int(m.cmd[1],0,1e6)&&!R.inbox.some(e=>e.f===m.f&&e.cmd[0]===m.cmd[0]&&e.cmd[1]===m.cmd[1])){R.inbox.push({f:m.f,g:m.g,cmd:m.cmd});drain()}
 }
 function adopt(R,m){
@@ -384,7 +390,7 @@ $('joinCode').onkeydown=e=>{if(e.key==='Enter')$('join').click()}
 const invite=()=>/^https?:/.test(location.protocol)?location.href.split('#')[0]+'#'+room.code:room.code
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite());statusMsg('Invite copied. Send it to your friends.')}catch{statusMsg('Could not copy. Send your friends the code '+room.code+'.')}}
 {let h=(globalThis.location?.hash||'').slice(1).toUpperCase(),ok=/^[A-Z2-9]{6}$/.test(h)
- if(saved?.code&&(!ok||saved.code===h))openNet(saved.code,saved.host,saved)
+ if(SHOW);else if(saved?.code&&(!ok||saved.code===h))openNet(saved.code,saved.host,saved)
  else if(ok&&[store(':host'),store(':tamu')].some(r=>r?.code===h&&!r.left))enter(h)
  else if(ok){$('joinCode').value=h;popup(true);statusMsg('You are invited to room '+h+'. Enter your name, then press Join.')}
  else popup(true)}

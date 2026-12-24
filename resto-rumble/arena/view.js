@@ -148,7 +148,7 @@ let DOCK=0,DENSE=1,LIMIT=2,pace=0,paced=0,frameAt=0
 function speed(time){let g=time-frameAt;frameAt=time;if(document.hidden||g>120||LIMIT===1){paced=pace=0;return}pace+=g;if(++paced===60){if(pace/60>24&&DENSE>1){LIMIT=1;fit()}paced=pace=0}}
 function fit(){let f=$('field'),w=f.clientWidth,h=f.clientHeight;if(!w||!h)return
  VW=clamp(Math.round(VH*w/h),380,1240);DENSE=clamp(Math.ceil(h*(globalThis.devicePixelRatio||1)/VH),1,LIMIT)
- let a=f.getBoundingClientRect(),b=$('panel').getBoundingClientRect();DOCK=Math.max(0,a.bottom-b.top)*VH/h
+ let a=f.getBoundingClientRect(),b=$('panel').getBoundingClientRect();DOCK=SHOW?0:Math.max(0,a.bottom-b.top)*VH/h
  if(f.width!==VW*DENSE||f.height!==VH*DENSE){f.width=VW*DENSE;f.height=VH*DENSE;bg.width=VW;landscape();cam.x=clamp(cam.x,0,Math.max(0,W-VW));c=ctx}}
 function rect(x,y,w,h,col){c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h)}
 function disc(x,y,r,col){r=Math.round(r);for(let j=-r;j<=r;j++){let k=Math.round(Math.sqrt(r*r-j*j));rect(x-k,y+j,k*2+1,1,col)}}
@@ -206,7 +206,8 @@ const art2=k=>pic('map2/'+MAPS[G.map].id+'/'+k+'.webp'),painted2=()=>!!SHAPE[MAP
 let pure=null,core2=null
 const pixels=(im,w,h)=>{let el=layer(w,h),x=el.getContext('2d');x.drawImage(im,0,0);return x.getImageData(0,0,w,h).data}
 function stamp(){let im=art2('terrain'),w=W/2;core2={id:G.map,d:pixels(art2('inner'),512,512)}
- c.drawImage(im,0,0,w,H);c.save();c.translate(W,0);c.scale(-1,1);c.drawImage(im,0,0,w,H);c.restore()
+ let u=im.naturalWidth/800,k=w/800,q=H/800,lukis=()=>{c.drawImage(im,0,0,w,H);for(let s of layout(MAPS[G.map],G.seed*5+G.map))if(s.dx||s.dy){let l=s.l-3,t=Math.min(...s.t)-6,n=Math.min(s.t.length+6,800-l),h=Math.max(...s.b)-t+6;c.drawImage(im,(l-s.dx)*u,(t-s.dy)*u,n*u,h*u,l*k,t*q,n*k,h*q)}}
+ lukis();c.save();c.translate(W,0);c.scale(-1,1);lukis();c.restore()
  let D=c.getImageData(0,0,W,H),d=D.data,[r,g,b]=theme().ink,ink=i=>{d[i*4]=r;d[i*4+1]=g;d[i*4+2]=b;d[i*4+3]=255}
  for(let i=0;i<fresh.length;i++)if(!fresh[i]||fresh[i]>1&&fresh[i]<5)d[i*4+3]=0;else if(d[i*4+3]<255)ink(i)
  // Ujung yang dibulatkan diberi garis tepi seperti bagian bawah gambar.
@@ -318,23 +319,27 @@ function sheet(im,n,f,w,h,x,y,sw,sh){if(im.ok)c.drawImage(im,Math.min(n-1,Math.m
 // Penunjuk arah: satu tanda > yang mengambang di depan laras. Saat tenaga ditahan jadi tiga, terisi dari dalam ke luar. Tidak menunjukkan lintasan.
 // Busur = rentang sudut yang bisa dipakai. Tanda oranye = arah tembakan terakhir pemain ini.
 let arc=true,shots=[]
+// Bidikan: busur dan tanda > tipis supaya mobil dan medan tetap terlihat. Busur terang saat sudut diubah, lalu meredup.
+let aimKey='',aimAtTime=-1e9
 function meter(o){
- let [x,y]=pivot(o),deg=aim(o),[lo,hi]=ANG[o.id],q=-deg*Math.PI/180,p=o.p/100
- c.save();c.translate(x,y);c.scale(o.d,1)
- if(arc){let s=deg-o.a,rad=v=>-(v+s)*Math.PI/180,R=66;c.lineCap='round'
- for(let [w,style] of [[7,'#21193866'],[2,'#ffffff80']]){c.beginPath();c.arc(0,0,R,rad(hi),rad(lo));c.lineWidth=w;c.strokeStyle=style;c.stroke()}
+ let [x,y]=pivot(o),deg=aim(o),[lo,hi]=ANG[o.id],q=-deg*Math.PI/180,p=o.p/100,key=[G.n,G.turn,o.a,o.d].join(),R=60
+ if(key!==aimKey){aimKey=key;aimAtTime=now()}
+ let glow=clamp(1-(now()-aimAtTime-900)/500,.35,1)
+ c.save();c.translate(x,y);c.scale(o.d,1);c.lineCap=c.lineJoin='round'
+ if(arc&&!charge){let s=deg-o.a,rad=v=>-(v+s)*Math.PI/180,ring=(a,b,w,col)=>{c.beginPath();c.arc(0,0,R,rad(b),rad(a));c.lineWidth=w;c.strokeStyle=col;c.stroke()},tick=(a,n,w,col)=>{c.beginPath();c.moveTo(Math.cos(a)*(R-n),Math.sin(a)*(R-n));c.lineTo(Math.cos(a)*(R+n),Math.sin(a)*(R+n));c.lineWidth=w;c.strokeStyle=col;c.stroke()}
+ c.globalAlpha=glow;ring(lo,hi,3,'#0a102270');ring(lo,hi,1,'#ffffffa0')
  // Hijau = sudut yang hampir bebas angin (diukur di jarak 600 piksel). Lulu, Mochi, Kang Uru ringan jadi tidak punya; Oyen dan Volt bebas di semua sudut.
- let calm=[0,5].includes(o.id)?hi:[4,7,9].includes(o.id)?-99:Math.min(hi,35-s);if(calm>lo){c.beginPath();c.arc(0,0,R,rad(calm),rad(lo));c.lineWidth=4;c.strokeStyle='#7dffb0';c.stroke()}
- for(let v of [lo,hi]){let a=rad(v);c.beginPath();c.moveTo(Math.cos(a)*(R-5),Math.sin(a)*(R-5));c.lineTo(Math.cos(a)*(R+5),Math.sin(a)*(R+5));c.lineWidth=2;c.stroke()}
- let old=shots[G.turn];if(old?.[0]===G.seed){let a=-old[1]*Math.PI/180;for(let [w,style] of [[8,'#211938'],[4,'#ffb03c']]){c.beginPath();c.moveTo(Math.cos(a)*(R-7),Math.sin(a)*(R-7));c.lineTo(Math.cos(a)*(R+7),Math.sin(a)*(R+7));c.lineWidth=w;c.strokeStyle=style;c.stroke()}}}
- c.rotate(q);c.lineCap=c.lineJoin='round'
- for(let j=0;j<(charge?3:1);j++){let at=68+j*19,fill=clamp(p*3-j,0,1),chev=(w,style)=>{c.beginPath();c.moveTo(at-7,-11);c.lineTo(at+6,0);c.lineTo(at-7,11);c.lineWidth=w;c.strokeStyle=style;c.stroke()}
- chev(11,'#211938');chev(6,charge?'#6b6385':'#fff')
- if(charge&&fill){c.save();c.beginPath();c.rect(at-12,-18,24*fill,36);c.clip();chev(6,p>.8?'#ff5a3c':'#ffb03c');c.restore()}}
+ let calm=[0,5].includes(o.id)?hi:[4,7,9].includes(o.id)?-99:Math.min(hi,35-s);if(calm>lo)ring(lo,calm,1.8,'#7dffb0')
+ let old=shots[G.turn];if(old?.[0]===G.seed){let a=-old[1]*Math.PI/180;tick(a,5,4,'#0a1022b0');tick(a,4,2,'#ffb03c')}
+ c.globalAlpha=1}
+ c.rotate(q)
+ for(let j=0;j<(charge?3:1);j++){let at=R+13+j*11,fill=clamp(p*3-j,0,1),chev=(w,col)=>{c.beginPath();c.moveTo(at-3.5,-6);c.lineTo(at+3.5,0);c.lineTo(at-3.5,6);c.lineWidth=w;c.strokeStyle=col;c.stroke()}
+ chev(5,'#0a1022c0');chev(2.4,charge?'#8c86a3':'#fff')
+ if(charge&&fill){c.save();c.beginPath();c.rect(at-6,-10,12*fill,20);c.clip();chev(2.4,p>.8?'#ff5a3c':'#ffb03c');c.restore()}}
  c.restore()
  // Angka digeser sejauh setengah lebarnya supaya tidak menimpa tanda >.
- let txt=deg+'°'+(charge?' · '+o.p+'%':o.a>=hi?' max':o.a<=lo?' min':''),far=charge?132:92,half=txt.length*5.2
- label(txt,clamp(x+Math.cos(q)*(far+half)*o.d,cam.x+half+6,cam.x+VW-half-6),Math.max(cam.y+18,y+Math.sin(q)*far+5),'#fff',16)
+ let txt=deg+'°'+(charge?' · '+o.p+'%':o.a>=hi?' max':o.a<=lo?' min':''),far=charge?106:84,half=txt.length*4
+ label(txt,clamp(x+Math.cos(q)*(far+half)*o.d,cam.x+half+6,cam.x+VW-half-6),Math.max(cam.y+18,y+Math.sin(q)*far+5),'#fff',12.5)
 }
 // Reaksi kena, beda per senjata penembak. Hanya tampilan, tidak mengubah aturan. RX = [goyang, miring, lompat] mobil yang kena.
 let kena=[]
@@ -345,7 +350,7 @@ const react=(id,x,y,k)=>sheet(pic('kena/'+id+'.webp'),8,beatAt([80,90,250,250,25
 // ---- Rasa pukulan. Semuanya hanya tampilan, hasil tembakan sudah dihitung di resolve.
 const calm=!!globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches
 // Panggung satu tembakan: tahan lebih lama kalau besar, dan slow motion plus zoom kalau ini KO penutup ronde.
-function stage(f){let fell=f.end.units.map((u,i)=>!u.hp&&G.units[i].hp>0),big=!f.ss&&f.damage.some((d,i)=>i!==G.turn&&d>=BIG*heat()),last=fell.lastIndexOf(true)
+function stage(f){let fell=f.end.units.map((u,i)=>!u.hp&&G.units[i].hp>0),big=!f.ss&&f.damage.some((d,i)=>i!==G.turn&&d>=pas(f.id)*heat()),last=fell.lastIndexOf(true)
  f.got={};f.big=big;f.final=last>=0&&new Set(f.end.units.filter(u=>u.hp).map(u=>u.tm)).size<2;f.hold=f.final?96:big||last>=0?60:36
  if(f.final){let k=Math.max(-1,...f.blasts.filter(b=>b.on?.some(q=>q[0]===last)).map(b=>b.t));if(k<0)k=f.frames.length-1;f.victim=last;if(!calm)f.slow=[Math.max(0,k-12),k+14]}}
 // Waktu nyata ke nomor frame. Di dalam f.slow jalannya sepertiga.
@@ -382,7 +387,7 @@ function unit(o,i,time,t){
  if(film&&t>=film.frames.length){let end=film.end.units[i],f=clamp((t-film.frames.length)/32,0,1)
  if(film.heal&&i===G.turn){let h=film.heal;late.push(()=>label('+'+h+' HP',clamp(o.x,cam.x+60,cam.x+VW-60),o.y-88-f*30,'#7df07d',24*(1+.4*Math.max(0,1-f*6))))}
  if(film.damage[i]||!end.hp){let [g,r,j]=RX[film.id]||[7,.24,26];shake=Math.sin(f*31)*g*(1-f);tilt=Math.sin(f*12)*r*(1-f);dy=-j*Math.sin(f*Math.PI);dizzy=film.damage[i]>=125
- let n=film.count?.[i]||0,sum=film.damage[i],big=sum>=BIG*heat()&&i!==G.turn&&!film.ss;late.push(()=>{let ko=!end.hp,run=clamp((t-film.frames.length)/16,0,1),pop1=(1+.35*Math.max(0,1-f*7))*(.85+.6*Math.min(1,sum/MAXHIT));sum=round(sum*(1-(1-run)**3));if(!words(end.y>H?['ko']:[...(big||n>1?['total']:[]),['emas','−'+sum],...(ko?['ko']:[])],clamp(o.x,cam.x+110,cam.x+VW-110),o.y-84-f*28,(big?34:28)*pop1))label(end.y>H?'KO!':(big||n>1?'TOTAL ':'')+'−'+sum,o.x,o.y-92-f*28,big?'#ffb03c':'#ffdf7a',big?30:24)
+ let n=film.count?.[i]||0,sum=film.damage[i],big=sum>=pas(film.id)*heat()&&i!==G.turn&&!film.ss;late.push(()=>{let ko=!end.hp,run=clamp((t-film.frames.length)/16,0,1),pop1=(1+.35*Math.max(0,1-f*7))*(.85+.6*Math.min(1,sum/MAXHIT));sum=round(sum*(1-(1-run)**3));if(!words(end.y>H?['ko']:[...(big||n>1?['total']:[]),['emas','−'+sum],...(ko?['ko']:[])],clamp(o.x,cam.x+110,cam.x+VW-110),o.y-84-f*28,(big?34:28)*pop1))label(end.y>H?'KO!':(big||n>1?'TOTAL ':'')+'−'+sum,o.x,o.y-92-f*28,big?'#ffb03c':'#ffdf7a',big?30:24)
  if(film.over?.[i]>=150)label('OVERKILL! +'+film.over[i],clamp(o.x,cam.x+150,cam.x+VW-150),o.y+56,'#ff5a4a',30*(1+.8*Math.max(0,1-f*6)))
  if(film.slam?.[i]&&!words(['nabrak',['putih','−'+film.slam[i]]],o.x,o.y-58-f*28,20))label('NABRAK! −'+film.slam[i],o.x,o.y-66-f*28,'#ff9d8c',17)
  if(big&&!words(['perfect:'+Math.min(5,Math.floor(f*9))],clamp(o.x,cam.x+130,cam.x+VW-130),o.y-122-f*28,58))label('PERFECT!',clamp(o.x,cam.x+90,cam.x+VW-90),o.y-124-f*28,'#8dffe9',22+6*Math.max(0,1-f*5))})}
@@ -506,7 +511,7 @@ function herald(time){let s=weather(),key=G.seed+'.'+Math.floor(G.n/lap(G)),on=p
  let [ic,name,info,col]=SKY[s.k],k=Math.min(1,VW/560);c.globalAlpha=Math.min(1,f*10,(1-f)*5);rect(0,VH*.48,VW,86*k,'#0a1022d0');label(ic+' '+name.toUpperCase()+'!',VW/2,VH*.48+42*k,col,(34+18*Math.max(0,1-f*12))*k);label(info,VW/2,VH*.48+70*k,'#fff',15*k);c.globalAlpha=1}
 let mini
 function minimap(){
- if(W<=VW)return;let k=Math.min(G.big?180:150,VW*.3)/W,x=VW-W*k-12,y=VH-DOCK-H*k-10
+ if(W<=VW||SHOW)return;let k=Math.min(G.big?180:150,VW*.3)/W,x=VW-W*k-12,y=VH-DOCK-H*k-10
  c.globalAlpha=.82;mini={x,y,k};rect(x-2,y-2,W*k+4,H*k+4,'#0a1022');c.drawImage(ground,x,y,W*k,H*k);c.globalAlpha=1
  c.strokeStyle='#fff';c.lineWidth=1;{let top=Math.max(0,cam.y),h=cam.y+VH-top;if(h>0)c.strokeRect(x+cam.x*k+.5,y+top*k+.5,VW*k,h*k)}
  {let s=weather();if(playing&&s.k<THOR){c.globalAlpha=s.on?.85:.4;rect(x+(s.x-COL)*k,y,COL*2*k,H*k,SKY[s.k][3]);c.globalAlpha=1}}
@@ -594,7 +599,7 @@ function draw(time){
  if(dirty==='all'||dirty.length)paint()
  aimCam(t,key!==lastTurn);lastTurn=key;scenery();heaven(time)
  let kick=shock?shock.amp*Math.max(0,1-(time-shock.at)/330)**2:0,zoom=film?.final&&!calm?1+.32*(q=>q*q*(3-2*q))(clamp((t-film.slow[0])/10,0,1)):1,quake=film?.ss&&film.blasts.some(b=>!b.quiet&&t>=b.t&&t<b.t+22)?5:0;c.save();if(zoom>1){let v=G.units[film.victim],p=spotAt(v,film.victim,t)||v,X=clamp(p.x-cam.x,0,VW),Y=clamp(p.y-cam.y-70,90,VH);c.translate(X,Y);c.scale(zoom,zoom);c.translate(-X,-Y)}c.translate(-round(cam.x)+Math.sin(t*2.1)*quake+Math.sin(time*.09)*kick,-round(cam.y)+Math.cos(t*2.7)*quake+Math.cos(time*.11)*kick);c.drawImage(ground,0,0)
- if(film&&t>=film.frames.length&&!film.kena){film.kena=1;{let best=Math.max(0,...film.damage.filter((_,i)=>i!==G.turn)),dead=film.end.units.some((u,i)=>!u.hp&&G.units[i].hp);if(!film.tele)fansMood=dead||best>=BIG*heat()?{k:'cheer',at:time}:!best?{k:'facepalm',at:time}:null}film.damage.forEach((d,i)=>{if(d)kena[i]={id:film.id,at:time}})}
+ if(film&&t>=film.frames.length&&!film.kena){film.kena=1;{let best=Math.max(0,...film.damage.filter((_,i)=>i!==G.turn)),dead=film.end.units.some((u,i)=>!u.hp&&G.units[i].hp);if(!film.tele)fansMood=dead||best>=pas(film.id)*heat()?{k:'cheer',at:time}:!best?{k:'facepalm',at:time}:null}film.damage.forEach((d,i)=>{if(d)kena[i]={id:film.id,at:time}})}
  if(film&&film.id===6&&!intro())burrow(t,time)
  drawChunks(time);pillarOf(time)
  G.units.forEach((o,i)=>unit(o,i,time,t));G.units.forEach((o,i)=>{if(!o.hp||film&&film.end.units[i].y>H)return;let p=film&&spotAt(o,i,t)||o,k=film&&t>=film.frames.length?clamp((t-film.frames.length)/32,0,1):0,z=film?film.end.units[i]:o;hpTag(i,p.x+(z.x-p.x)*k,p.y+(z.y-p.y)*k*k,time)})
@@ -616,12 +621,12 @@ function draw(time){
  for(let b of blasts){let f=(t-b.t)/26;if(f<0||f>=1||b.quiet||b.thor)continue
  let s=b.radius*3.1,big=film.ss&&ssArt('blast',id);if(!film.ss&&peluru('hit3',id).ok);else if(big?.ok)sheet(big,6,beatAt([35,45,65,60,65,80],f),256,256,b.x-s/2,b.y-s/2,s,s);else if(efek('hit',id).ok)sheet(efek('hit',id),6,beatAt([35,45,65,60,65,80],f),128,128,b.x-s/2,b.y-s/2,s,s);else{if(f<.3)sheet(FX.impact,4,Math.floor(f/.3*4),128,128,b.x-s/2,b.y-s/2,s,s);sheet(FX.blast,4,Math.floor(f*4),128,128,b.x-s/2,b.y-s/2,s,s)}
  c.globalAlpha=1-f;for(let i=0,g=b.push<0?1-f:f,im=efek('bit',id);i<14;i++){let x=b.x+Math.cos(i*41)*g*b.radius*(1.5+i%3*.35),y=b.y+Math.sin(i*41)*g*b.radius*(1.5+i%3*.35)+(b.push<0?0:f*f*24),z=film.ss?18:13;if(im.ok&&i%2)sheet(im,4,(i>>1)%4,32,32,x-z/2,y-z/2,z,z);else rect(x,y,3,3,i%4?heroes[id][2]:'#fffbd7')};c.globalAlpha=1}
- if(t===frames.length&&lastFrame!==t&&film.damage.some(Boolean)){let foe=(d,i)=>i!==G.turn&&d>=BIG*heat()&&!film.ss,dead=film.end.units.some((u,i)=>!u.hp&&G.units[i].hp);if(!(dead?play('ko',.45,film.final?.72:1):film.damage.some(foe)?play('perfect',.38):true))tone(260,90,.2,'square',0,.07)}
+ if(t===frames.length&&lastFrame!==t&&film.damage.some(Boolean)){let foe=(d,i)=>i!==G.turn&&d>=pas(film.id)*heat()&&!film.ss,dead=film.end.units.some((u,i)=>!u.hp&&G.units[i].hp);if(!(dead?play('ko',.45,film.final?.72:1):film.damage.some(foe)?play('perfect',.38):true))tone(260,90,.2,'square',0,.07)}
  lastFrame=t}
  if(film?.fx?.length&&!intro())ultfx(t,time)
  // Angka per hit, bertumpuk naik supaya hit beruntun terbaca.
  hits=hits.filter(h=>{let f=(time-h.at)/900,o=G.units[h.i];if(o&&film)o=spotAt(o,h.i,t)||o;if(!o||f>=1||f<0)return false;if(film&&t>=film.frames.length&&film.count[h.i]<2)return false
- let hx=o.x+(h.n%2?-1:1)*(20+f*16),big=Math.max(0,1-f*6),ended=film&&t>=film.frames.length,sum=film?.damage?.[h.i]||0;if(!ended&&!words([['putih','−'+h.d]],hx,o.y-56-f*34,22+9*big))label('−'+h.d,hx,o.y-62-f*30,'#fff',17+7*big);if(h.n>1&&!hits.some(q=>q.i===h.i&&q.n>h.n)&&!words([['emas',h.n],'hit'],o.x,o.y-(!ended?112:sum>=BIG*heat()&&!film.ss&&h.i!==G.turn?206:146),28+12*big))label(h.n+' HIT!',o.x,o.y-160,'#ffe664',18+8*Math.max(0,1-f*6));return true})
+ let hx=o.x+(h.n%2?-1:1)*(20+f*16),big=Math.max(0,1-f*6),ended=film&&t>=film.frames.length,sum=film?.damage?.[h.i]||0;if(!ended&&!words([['putih','−'+h.d]],hx,o.y-56-f*34,22+9*big))label('−'+h.d,hx,o.y-62-f*30,'#fff',17+7*big);if(h.n>1&&!hits.some(q=>q.i===h.i&&q.n>h.n)&&!words([['emas',h.n],'hit'],o.x,o.y-(!ended?112:sum>=pas(film.id)*heat()&&!film.ss&&h.i!==G.turn?206:146),28+12*big))label(h.n+' HIT!',o.x,o.y-160,'#ffe664',18+8*Math.max(0,1-f*6));return true})
  for(let f of late.splice(0))f()
  c.restore();if(film?.freeze>time){c.globalAlpha=.4*clamp((film.freeze-time)/130,0,1);rect(0,0,VW,VH,'#fff');c.globalAlpha=1}
  if(film?.final){let q=round(38*clamp((t-film.slow?.[0]||0)/10,0,1));rect(0,0,VW,q,'#0b0612');rect(0,VH-q,VW,q,'#0b0612')}
@@ -631,7 +636,7 @@ function draw(time){
  if(film&&t>=film.frames.length+film.hold)settle()
  if($('box').open)demo(time)
  if(song)song.s.playbackRate.value=song.k==='battle'&&playing&&sudden()?1.12:1
- music($('box').open||!playing?'lobby':over()&&!film?null:'battle')
+ if(!SHOW)music($('box').open||!playing?'lobby':over()&&!film?null:'battle')
  requestAnimationFrame(draw)
 }
 {let f=$('field'),at=e=>{let r=f.getBoundingClientRect(),k=VH/r.height;return [(e.clientX-r.left)*k,(e.clientY-r.top)*k]}

@@ -1,5 +1,5 @@
 const vm=require('vm'),fs=require('fs'),path=require('path'),assert=require('assert')
-const source=['maps','game','view','net'].map(x=>fs.readFileSync(path.join(__dirname,x+'.js'),'utf8')).join('\n')
+const source=['maps','game','view','net'].map(x=>fs.readFileSync(path.join(__dirname,x+'.js'),'utf8')).join('\n')+'\n'+fs.readFileSync(path.join(__dirname,'preview.js'),'utf8').match(/^const CONTOH=.*$/m)[0]
 function client(store){
  let ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})})
  class El {constructor(){this.classList={};this.options=[];this.style={};this.hidden=false;this.value='';this.open=false}getContext(){return ctx}decode(){return new Promise(()=>{})}cloneNode(){return new El()}showModal(){this.open=true}close(){this.open=false}add(v){this.options.push(v)}append(){}replaceChildren(){}}
@@ -83,6 +83,9 @@ assert.equal(a('clean("<img src=x onerror=1>&\\"Budi")'),'img srcx one');assert.
 // Kemiringan mengubah sudut tembak, peluru berat jatuh lebih dekat.
 a(flat+'for(let x=150;x<260;x++)for(let y=350-Math.round((x-150)*.5);y<350;y++)map[y*W+x]=1;active().y=floorAt(200,200)');assert.equal(a('slope(active())'),27);a('active().d=-1');assert.equal(a('slope(active())'),-27);assert.equal(a('aim(active())'),18)
 let reach=id=>a(flat+`Object.assign(active(),{id:${id},a:45,p:60});simulate(active()).blasts[0].x`);assert(reach(0)>reach(1)&&reach(1)>reach(6))
+// Spawn: tembakan pertama hampir selalu punya jalur (3+ lengkung bebas ke seorang lawan), dan platform berubah tiap ronde tanpa keluar gambar.
+for(let n of [2,3,4,6]){let r=a(`(()=>{let c=0;for(let m=0;m<5;m++)for(let s=0;s<60;s++){let g={map:m,big:${n===2||n===4?0:1},seed:s*37+m,mode:'ffa'},{list,m:M}=plan(g),A=spots(g,${n}).map(([x,y])=>{let p=y<0?list[0]:list.find(p=>!p.main&&p.y-30===y&&x>=p.l&&x<=p.r);return [x,p.y-lift(g,p,x)]});if(A.some(a=>Math.max(...A.map(b=>a===b?0:jalur(g,list,M,a,b)))<3))c++}return c})()`);assert(r<=6,'jalur tembak '+[n,r])}
+assert(a(`(()=>{for(let m of MAPS){let S=new Set;for(let s=0;s<80;s++){let L=layout(m,s),k=L.slice(1).map(q=>[q.dx,q.dy]).join('|');S.add(k);for(let q of L)if(q.t.length!==q.b.length||q.l<0||q.l+q.t.length>800)return false}if(S.size<50)return false}return true})()`),'platform bervariasi')
 // Bensin, rintangan, dan bertemu di daratan yang sama.
 a(flat+'move(1)');assert.equal(a('active().x'),212);assert.equal(a('active().move'),58)
 a('for(let i=0;i<9;i++)move(1)');assert.equal(a('active().x'),270);assert.equal(a('active().move'),0)
@@ -152,6 +155,8 @@ for(let i=0;i<40;i++)a('next()');assert(a('burnNow()===150&&G.units.every(u=>u.h
 assert.equal(a('[3,4,5,6].map(n=>{make([...Array(n).keys()],1);return sdAt(G)}).join()'),'18,24,20,24')
 assert.equal(a('new Set(gelar([[9,1,2,3,3,9,0,9,0],[1,0,0,3,0,1,50,2,20],[5,0,0,3,2,3,20,99,0]])).size'),3)}
 {let g=fs.readFileSync(path.join(__dirname,'game.js'),'utf8'),MARK=/^\/\/ STATUS .*\nconst STATS=.*\n(?:const DEMO=.*\n)?/m,id=require('crypto').createHash('md5').update(g.replace(MARK,'')).digest('hex').slice(0,10);assert(g.includes('Sidik: '+id),'game.js berubah, jalankan: node work/ukur-status.cjs');assert.equal(a('STATS.length'),a('heroes.length'))}
+// Layar WATCH: semua contoh tembakan masih kena dengan damage yang tercatat, dan contoh PERFECT memang PERFECT.
+{let r=a(`(()=>{let w0=wind,c0=weather,bad=[];wind=()=>0;weather=()=>({k:MOON,on:false,x:0,left:9});CONTOH.forEach((K,id)=>K.forEach((q,kind)=>{let [m,x0,x1,a,p,d]=q;make([id,id?0:1],12,{map:m,big:0});let [u,o]=G.units;Object.assign(u,{x:x0,d:1,a,p});Object.assign(o,{x:x1,d:-1});for(let v of G.units)v.y=floorAt(v.x,400);if(kind===2){u.ss=100;u.arm=1}let f=simulate(u);resolve(f);if(f.damage[1]!==d||kind===1&&d<pas(id))bad.push([id,kind,f.damage[1],d].join())}));wind=w0;weather=c0;return CONTOH.length+' '+bad.join(' ')})()`);assert.equal(r,a('heroes.length')+' ','jalankan: node work/ukur-preview.cjs')}
 console.log('Lolos: fisika, tim, kontrol, lobi lokal')}
 // Beberapa klien (4 semua lawan semua, 6 tim). Pesan diacak, digandakan, dan sebagian hilang untuk meniru server publik.
 function online(loss,team){let seed=7,rnd=()=>(seed=seed*16807%2147483647)/2147483647
